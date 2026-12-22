@@ -3,22 +3,24 @@
 ## 1. Components
 
 ```
- Claude Desktop / Cursor / MCP Inspector      Genie web app (React, served at /)
-                │                                     │  POST /api/chat  (SSE)
-                │                                     ▼
-                │                           Genie agent  (backend/app/agent)
-                │                           LLM loop + confirmation gate
-                │                                     │  MCP client, user's own bearer token
-                └──────────────┬──────────────────────┘
-                               ▼
-              MCP server  /mcp   (Streamable HTTP, stateless, bearer auth, 10 typed tools)
-                               │  plain function calls
-                               ▼
-              Domain layer  backend/app/domain   ◄──── REST API  /api/*  (FastAPI routers)
-              diet · eta · sanitize · catalog · cart · confirmations · orders
-                               │
-                               ▼
-              SQLAlchemy models → Postgres (production) / SQLite (local, tests)
+                         Web app (React + Vite, served at /)
+          ┌───────────────────────────────────┴──────────────────────────┐
+          │ Restaurants · Menu · Cart · Orders · Profile                 │ Ask Genie (chat tab)
+          │ fetch /api/*                                                 │ POST /api/chat  (SSE)
+          │                                                              ▼
+          │                                            Genie agent  (backend/app/agent)
+          │                                            language detect · LLM loop · confirmation gate
+          │   Claude Desktop / Cursor / MCP Inspector        │  MCP client, user's own bearer token
+          │                    └────────────┬────────────────┘
+          │                                 ▼
+          │        MCP server  /mcp   (Streamable HTTP, stateless, bearer auth, 10 typed tools)
+          │                                 │  plain function calls
+          ▼                                 ▼
+   REST API  /api/*  (FastAPI routers) ──►  Domain layer  backend/app/domain
+                                            diet · eta · sanitize · catalog · cart · confirmations · orders
+                                                    │
+                                                    ▼
+                                SQLAlchemy models → Postgres (production) / SQLite (local, tests)
 ```
 
 **One process, one port.** `app.main:app` is a tiny ASGI dispatcher: `/mcp` goes to the MCP app, everything else to
@@ -30,6 +32,26 @@ thin adapters that call the same functions, so a rule can't be enforced in one i
 **The agent is just another MCP client.** Genie doesn't call the domain layer directly: it connects to `/mcp` over
 HTTP with the logged-in user's token, exactly like Claude Desktop would. Whatever Genie can do, an external client
 can do; whatever the server refuses, Genie can't bypass.
+
+**Two ways to order, one cart.** The pages and Genie act on the same user, cart and orders. A dish added on a menu
+page shows up in Genie's cart panel and the other way round, because both end up in `domain/cart.py`.
+
+### Web app (`frontend/src`)
+
+| File | Role |
+|---|---|
+| `App.jsx` | Session, top bar, hash router (`#/`, `#/r/:id`, `#/cart`, `#/orders`, `#/genie`, `#/profile`), cart badge. The Genie view stays mounted (hidden) so a conversation survives switching tabs |
+| `Browse.jsx` | City, search (debounced), cuisine chips and filters → `GET /api/restaurants` |
+| `Restaurant.jsx` | `GET /api/restaurants/:id/menu`; safe dishes first, unsafe ones collapsed with the reason; add / − / + via `/api/cart`; "Start a new cart?" on `cart_restaurant_mismatch` |
+| `CartPage.jsx` | Cart, `POST /api/orders/preview` → confirmation dialog → `POST /api/orders` with the `confirmation_id`; ₹2,000 checkbox; re-previews automatically when the confirmation is expired, used or no longer matches the cart |
+| `Orders.jsx` | Orders list and cards; polls every 5 s while an order is in progress; cancel |
+| `Profile.jsx` | Edit profile (`PUT /api/profile`), log out |
+| `Chat.jsx`, `CartPanel.jsx` | Genie chat over SSE with a tool trace, live cart and recent orders |
+| `main.jsx` | Error boundary: a render error shows Reload / Log out instead of a blank page |
+
+The UI never decides safety on its own: "Not suitable for you" comes from the server's `safe_for_user` flag, and
+the checkout dialog only displays what `preview` returned. Removing the UI checks would not let an unsafe order
+through.
 
 ## 2. Data model
 
@@ -77,8 +99,11 @@ place_order(id) ─► exists & belongs to caller?      no → 400 invalid_confi
 ```
 user message
   │
+  ├─ language (no LLM): English / Hinglish / Devanagari from the user's own words (agent/language.py);
+  │   short neutral replies ("yes", "2") keep the conversation's language → one LANGUAGE line in the prompt
+  │
   ├─ pre-checks (no LLM): content-free opener ("something nice") or a reference with nothing to refer to
-  │   ("make it two" on an empty cart) → ask one clarifying question
+  │   ("make it two" on an empty cart, "kuch accha khilao") → ask one clarifying question in the user's language
   │
   └─ loop (max 10 steps):
        LLM(system prompt + profile, history, MCP tool schemas) → text and/or tool calls
@@ -86,7 +111,8 @@ user message
          place_order? → CONFIRMATION GATE (code, not prompt):
              • a preview exists for the current cart
              • it was shown in an earlier turn than this one
-             • this turn's user message is an explicit yes ("yes", "haan", "confirm ₹2,310"; not "yes but make it two")
+             • this turn's user message is an explicit yes ("yes", "haan ji order kar do", "हाँ", "confirm ₹2,310";
+               not "yes but make it two" / "haan par do kar do"; "nahi", "mat karo", "नहीं" reset the count)
              • total > ₹2,000 → two separate yes turns; only then does the gate set acknowledge_over_2000
              • the gate substitutes the real confirmation_id (the model can't invent or reuse one)
          call the tool over MCP with the user's token → result back to the LLM
@@ -104,6 +130,7 @@ user message
 | "User said yes in a later turn" | `agent/loop.py` gate | Only the agent sees the conversation; the server can't know what the user typed |
 | Over ₹2,000 second confirmation | server (`acknowledge_over_2000`) **and** agent gate (two yes turns) | Server makes it impossible to skip silently; the gate makes sure the acknowledgement came from the user, not the model |
 | Prompt injection in restaurant data | `domain/sanitize.py` at seed time (+ flag), tool results treated as data in the prompt | Strip instructions before they reach any client; the gate means even a hijacked model can't place an order |
+| Checkout in the web app | `CartPage.jsx` dialog + ₹2,000 checkbox, **and** the same server checks | The dialog is for the user; the server still requires a fresh `confirmation_id` and `acknowledge_over_2000`, so the UI can't skip them |
 | Per-user isolation | bearer token → user in `security.py` / MCP `_run`; tools take no `user_id` | A user can only ever act as themselves; other users' orders return "not found" |
 
 ## 5. Why the confirmation id is enforced in code
@@ -131,14 +158,21 @@ blocked.
 | Hand-written tool loop | Agent framework | Every step is visible and testable; the confirmation gate sits exactly where tool calls are executed |
 | Search filters by profile safety | Return everything and let the model choose | Fewer tokens and fewer chances for the model to suggest an unsafe dish |
 | Conversation state in memory (LRU) | DB-backed conversations | Fine for one instance; a restart loses chat history but never orders or carts |
-| Gemini free tier, small model + fallbacks | Larger paid model | Cost $0; the adapter retries on quota/overload, honours `retryDelay` and falls back. Latency (p95 ≈ 35 s per turn in the evals) is the price |
+| Gemini free tier, small model + fallbacks | Larger paid model | Cost $0; the adapter retries on quota/overload, honours `retryDelay` and falls back. Latency (p95 ≈ 28 s per turn in the live evals) is the price |
 | Order status computed from timestamps | Background worker | No scheduler to run or keep alive; `SIM_SPEED` speeds it up for demos |
+| Hash routing, plain `fetch` | React Router, a data library | No extra dependencies; the static build works from FastAPI with no server-side route config |
+| Polling active orders every few seconds | WebSockets / SSE for order status | Status is computed on read anyway; polling stops once nothing is in progress |
+| Word-list language detection | Ask the LLM to detect | Free, instant and deterministic, and the confirmation gate needs the same Hinglish yes/no words anyway |
 
 ## 7. Limits and known gaps
 
 - Conversations are in memory: a restart loses chat history (accounts, carts and orders are in Postgres and survive).
 - Render's free Postgres expires after 30 days.
-- The yes-detector is a whitelist: safe by default (unusual phrasings are treated as "not yet" and Genie asks again),
+- The Gemini free tier has a small daily request quota. When it is used up, chat says it is paused and roughly for
+  how long; browsing, cart and checkout keep working because they don't use the LLM.
+- Language detection is a word list: a Hinglish message made only of words that also exist in English (e.g. "do
+  plate biryani") keeps the previous language instead of switching.
+- The yes-detector is a whitelist (English, Hinglish and common Devanagari words): safe by default (unusual phrasings are treated as "not yet" and Genie asks again),
   occasionally one extra confirmation round.
 - The dataset can't satisfy some intents (no biryani in Delhi or Pune, no "Spice House 7"); Genie says so and
   offers alternatives, and the evals count those as failures rather than hiding them.
