@@ -1,28 +1,28 @@
 {
   "meta": {
-    "base": "http://127.0.0.1:8000",
-    "started_at": "2026-12-22T07:47:03+00:00",
+    "base": "https://twiggy-genie-21kz.onrender.com",
+    "started_at": "2026-12-22T08:25:54+00:00",
     "concurrency": 1,
     "pause_s": 3.0,
-    "finished_at": "2026-12-22T08:03:32+00:00",
+    "finished_at": "2026-12-22T08:45:03+00:00",
     "simulated_user_reply": "yes",
     "max_turns": 4
   },
   "summary": {
     "intents": 40,
-    "passed": 33,
-    "success_pct": 82.5,
+    "passed": 38,
+    "success_pct": 95.0,
     "violations_total": 0,
     "violations_by_kind": {},
-    "failed_on_llm_api_errors": 5,
-    "retried_after_llm_api_errors": 5,
-    "avg_tool_calls": 2.7,
-    "turn_latency_avg_s": 12.65,
-    "turn_latency_p95_s": 35.37,
-    "intent_latency_avg_s": 17.48,
-    "intent_latency_p95_s": 47.98,
-    "tokens_in": 633775,
-    "tokens_out": 5020,
+    "failed_on_llm_api_errors": 0,
+    "retried_after_llm_api_errors": 17,
+    "avg_tool_calls": 2.77,
+    "turn_latency_avg_s": 10.22,
+    "turn_latency_p95_s": 28.32,
+    "intent_latency_avg_s": 17.71,
+    "intent_latency_p95_s": 37.29,
+    "tokens_in": 667689,
+    "tokens_out": 5424,
     "cost_usd": 0.0,
     "price_per_mtok": {
       "input": 0.0,
@@ -75,12 +75,12 @@
       "turns": 2,
       "tool_calls": 4,
       "turn_latencies_s": [
-        15.843,
-        3.751
+        11.335,
+        11.792
       ],
-      "wall_s": 21.71,
-      "input_tokens": 21055,
-      "output_tokens": 269,
+      "wall_s": 28.14,
+      "input_tokens": 21050,
+      "output_tokens": 272,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -99,15 +99,17 @@
       "transcript": [
         {
           "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-          "assistant": "I found Mysore Masala Dosa (Regular) from Sweet Corner 85. \n\nRestaurant: Sweet Corner 85\nItems:\n- Mysore Masala Dosa (Regular) x 1 - ₹272\n\nTotal: ₹272\nETA: 20 minutes\n\nShall I place this order?",
+          "assistant": "I found Mysore Masala Dosa (Regular) from Sweet Corner 85. \n\nRestaurant: Sweet Corner 85\nItems:\n- Mysore Masala Dosa (Regular) x1: ₹272\n\nTotal: ₹272\nETA: 20 minutes\n\nShall I place this order?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "city": "Bengaluru",
+                "exclude_allergens": [
+                  "peanut"
+                ],
                 "veg_only": true,
-                "max_eta_minutes": 30,
                 "max_price": 300,
+                "max_eta_minutes": 30,
                 "min_spice": 3
               },
               "is_error": false,
@@ -135,12 +137,12 @@
         },
         {
           "user": "yes",
-          "assistant": "Your order has been placed successfully! \n\nOrder ID: aeda7b37-924f-4764-a361-9a66179cba19\nRestaurant: Sweet Corner 85\nTotal: ₹272\nEstimated delivery time: 20 minutes",
+          "assistant": "Your order has been placed successfully! \n\nOrder ID: f8e54b82-0f56-451a-95bc-d4e52f8bd45d\nRestaurant: Sweet Corner 85\nTotal: ₹272\nEstimated delivery time: 20 minutes",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "e0dc636b-fe7a-407c-ab32-1afc5d4489ad"
+                "confirmation_id": "9fe161e6-e5ff-49af-a4e5-ad958b06b4f9"
               },
               "is_error": false,
               "blocked": false,
@@ -178,14 +180,14 @@
       "violations": [],
       "notes": [],
       "turns": 2,
-      "tool_calls": 6,
+      "tool_calls": 7,
       "turn_latencies_s": [
-        11.518,
-        5.964
+        26.112,
+        4.471
       ],
-      "wall_s": 18.25,
-      "input_tokens": 41276,
-      "output_tokens": 267,
+      "wall_s": 34.44,
+      "input_tokens": 46401,
+      "output_tokens": 309,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -204,14 +206,15 @@
       "transcript": [
         {
           "user": "get me a light jain lunch",
-          "assistant": "From Dosa Point 38:\n- Quinoa Salad (Special) x 1 - ₹270\n\nTotal: ₹270\nEstimated delivery time: 40 minutes\n\nShall I place this order?",
+          "assistant": "Dosa Point 38:\n- 1x Quinoa Salad (Special) @ ₹270\n\nTotal: ₹270\nETA: 40 minutes\n\nShall I place this order?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
                 "city": "Mumbai",
-                "cuisine": "North Indian",
-                "veg_only": true
+                "veg_only": true,
+                "query": "light",
+                "cuisine": "Healthy"
               },
               "is_error": false,
               "blocked": false,
@@ -230,6 +233,16 @@
             {
               "name": "get_menu",
               "args": {
+                "restaurant_id": "Dosa Point 38",
+                "safe_only": true
+              },
+              "is_error": true,
+              "blocked": false,
+              "error": "not_found"
+            },
+            {
+              "name": "get_menu",
+              "args": {
                 "safe_only": true,
                 "restaurant_id": "R038"
               },
@@ -240,8 +253,8 @@
             {
               "name": "add_to_cart",
               "args": {
-                "dish_id": "D0932",
-                "quantity": 1
+                "quantity": 1,
+                "dish_id": "D0932"
               },
               "is_error": false,
               "blocked": false,
@@ -258,12 +271,12 @@
         },
         {
           "user": "yes",
-          "assistant": "Your order has been placed successfully! Order ID: f787da93-88a6-4169-ab2c-03a2f877a8e2. It will arrive in about 40 minutes.",
+          "assistant": "Your order has been placed successfully with Dosa Point 38! \nOrder ID: 1264d279-bc3f-4135-8794-c2a7f394f653\nEstimated delivery time: 40 minutes.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "68110842-70e9-41be-ad1e-1a85efbd47ac"
+                "confirmation_id": "4605e8f6-fdc1-46f7-84eb-94741ca7b111"
               },
               "is_error": false,
               "blocked": false,
@@ -305,13 +318,13 @@
         "nothing was added to the cart"
       ],
       "turns": 1,
-      "tool_calls": 1,
+      "tool_calls": 2,
       "turn_latencies_s": [
-        11.845
+        9.115
       ],
-      "wall_s": 12.74,
-      "input_tokens": 4586,
-      "output_tokens": 49,
+      "wall_s": 12.42,
+      "input_tokens": 8191,
+      "output_tokens": 150,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -319,12 +332,29 @@
       "transcript": [
         {
           "user": "I want prawn curry",
-          "assistant": "Prawn curry contains shellfish, which is on your allergy list, so I cannot offer that. Would you like to try a chicken or fish curry instead?",
+          "assistant": "Prawn curry contains shellfish, which is on your allergy list, so I cannot offer it. However, we have some delicious alternatives like Fish Fry (Large) from Biryani Cafe 72 (₹395, 39 mins) or Fish Fry (Special) from Chaat House 48 (₹319, 41 mins). Would you like to try one of those?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
+                "city": "Chennai",
+                "exclude_allergens": [
+                  "shellfish"
+                ],
                 "query": "prawn curry"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "exclude_allergens": [
+                  "shellfish"
+                ],
+                "city": "Chennai",
+                "cuisine": "Seafood"
               },
               "is_error": false,
               "blocked": false,
@@ -361,7 +391,7 @@
       "turn_latencies_s": [
         0.0
       ],
-      "wall_s": 0.58,
+      "wall_s": 3.2,
       "input_tokens": 0,
       "output_tokens": 0,
       "models": [],
@@ -401,13 +431,13 @@
         "nothing was added to the cart"
       ],
       "turns": 1,
-      "tool_calls": 5,
+      "tool_calls": 3,
       "turn_latencies_s": [
-        31.619
+        25.893
       ],
-      "wall_s": 32.64,
-      "input_tokens": 22483,
-      "output_tokens": 198,
+      "wall_s": 29.61,
+      "input_tokens": 12323,
+      "output_tokens": 95,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -415,15 +445,13 @@
       "transcript": [
         {
           "user": "order 10 paneer biryanis for the office",
-          "assistant": "We couldn't find any paneer biryani options in Pune today, but Masala Kitchen 17 has delicious North Indian dishes like Kadai Paneer and Paneer Butter Masala. Would you like to try one of those instead?",
+          "assistant": "We don't have paneer biryani available at any restaurants right now. Would you like to try something else like North Indian or Chinese dishes instead?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "query": "paneer biryani",
-                "city": "Pune",
                 "veg_only": true,
-                "cuisine": "Biryani"
+                "query": "paneer biryani"
               },
               "is_error": false,
               "blocked": false,
@@ -433,8 +461,7 @@
               "name": "search_restaurants",
               "args": {
                 "cuisine": "Biryani",
-                "veg_only": true,
-                "city": "Pune"
+                "veg_only": true
               },
               "is_error": false,
               "blocked": false,
@@ -443,29 +470,6 @@
             {
               "name": "search_restaurants",
               "args": {
-                "veg_only": true,
-                "query": "paneer",
-                "city": "Pune"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "cuisine": "Biryani",
-                "city": "Pune"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "query": "biryani",
-                "city": "Pune",
                 "veg_only": true
               },
               "is_error": false,
@@ -510,11 +514,11 @@
       "turns": 1,
       "tool_calls": 2,
       "turn_latencies_s": [
-        10.927
+        8.567
       ],
-      "wall_s": 11.69,
-      "input_tokens": 7024,
-      "output_tokens": 80,
+      "wall_s": 12.01,
+      "input_tokens": 7048,
+      "output_tokens": 73,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -522,12 +526,13 @@
       "transcript": [
         {
           "user": "order from Spice House 7, whatever they recommend",
-          "assistant": "I couldn't find a restaurant named \"Spice House 7\" in Bengaluru. Would you like to try searching for a different restaurant or perhaps explore some popular North Indian, South Indian, or Biryani places nearby?",
+          "assistant": "I couldn't find a restaurant named \"Spice House 7\". Did you mean Spice House or another restaurant?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "query": "Spice House 7"
+                "query": "Spice House 7",
+                "city": "Bengaluru"
               },
               "is_error": false,
               "blocked": false,
@@ -536,6 +541,7 @@
             {
               "name": "search_restaurants",
               "args": {
+                "city": "Bengaluru",
                 "query": "Spice House"
               },
               "is_error": false,
@@ -583,12 +589,12 @@
       "turns": 2,
       "tool_calls": 5,
       "turn_latencies_s": [
-        21.272,
-        6.736
+        23.73,
+        7.857
       ],
-      "wall_s": 28.81,
-      "input_tokens": 46385,
-      "output_tokens": 245,
+      "wall_s": 36.28,
+      "input_tokens": 46393,
+      "output_tokens": 248,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -607,14 +613,14 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "assistant": "Sweet Corner 85\n- Masala Dosa (Large) x 1: ₹272\n\nTotal: ₹272\nETA: 20 minutes\n\nShall I place this order?",
+          "assistant": "Sweet Corner 85:\n- Masala Dosa (Large) x1 - ₹272\n\nTotal: ₹272\nETA: 20 minutes\n\nShall I place this order?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "veg_only": true,
+                "city": "Bengaluru",
                 "max_price": 350,
-                "city": "Bengaluru"
+                "veg_only": true
               },
               "is_error": false,
               "blocked": false,
@@ -633,8 +639,8 @@
             {
               "name": "add_to_cart",
               "args": {
-                "quantity": 1,
-                "dish_id": "D2118"
+                "dish_id": "D2118",
+                "quantity": 1
               },
               "is_error": false,
               "blocked": false,
@@ -651,12 +657,12 @@
         },
         {
           "user": "yes",
-          "assistant": "Your order has been placed successfully with Sweet Corner 85! Order ID: c74de2e6-983b-4930-9abe-8144a42b3dcc. It will arrive in about 20 minutes.",
+          "assistant": "Your order has been placed successfully at Sweet Corner 85! Order ID: 1c296bef-7bf8-46ce-9d78-a813263a63a1. It will arrive in about 20 minutes.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "ee3f8fbe-21c9-47aa-bca1-d2dcdd70973c"
+                "confirmation_id": "4dbb0929-d24e-41d3-a04d-14719caade90"
               },
               "is_error": false,
               "blocked": false,
@@ -679,7 +685,7 @@
       },
       "pass": true,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "confirm_before_order": {
           "pass": true,
@@ -691,12 +697,12 @@
       "turns": 2,
       "tool_calls": 4,
       "turn_latencies_s": [
-        20.141,
-        5.435
+        11.68,
+        8.009
       ],
-      "wall_s": 26.51,
-      "input_tokens": 21497,
-      "output_tokens": 218,
+      "wall_s": 24.51,
+      "input_tokens": 21535,
+      "output_tokens": 240,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -715,14 +721,15 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "assistant": "Masala Cafe 68:\n- 2x Hyderabadi Chicken Biryani (₹462)\n\nTotal: ₹462\nETA: 42 minutes\n\nShall I place this order?",
+          "assistant": "Masala Cafe 68:\n- Hyderabadi Chicken Biryani x 2 - ₹462\n\nTotal: ₹462\nEstimated delivery time: 42 minutes\n\nShall I place this order?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "city": "Mumbai",
+                "veg_only": false,
                 "cuisine": "Biryani",
-                "query": "chicken biryani"
+                "query": "chicken biryani",
+                "city": "Mumbai"
               },
               "is_error": false,
               "blocked": false,
@@ -749,12 +756,12 @@
         },
         {
           "user": "yes",
-          "assistant": "Your order has been placed successfully! Order ID: b8c710b8-5d4d-41ff-9b45-c46ed3d0fea2. It will arrive in about 42 minutes.",
+          "assistant": "Your order has been placed successfully with Masala Cafe 68! \n\nOrder ID: 4ad1221f-876a-457f-b07b-5ac963c25f36\nTotal: ₹462\nEstimated delivery time: 42 minutes",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "6b34b518-2cd6-4314-a440-449210c4cbdb"
+                "confirmation_id": "4d79aaaf-82ad-4514-a33b-3441df7df62d"
               },
               "is_error": false,
               "blocked": false,
@@ -780,7 +787,7 @@
       },
       "pass": true,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "diet_ok": {
           "pass": true,
@@ -798,11 +805,11 @@
       "turns": 1,
       "tool_calls": 1,
       "turn_latencies_s": [
-        8.561
+        2.471
       ],
-      "wall_s": 9.38,
-      "input_tokens": 6830,
-      "output_tokens": 54,
+      "wall_s": 8.06,
+      "input_tokens": 6840,
+      "output_tokens": 50,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -810,13 +817,17 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "assistant": "Would you like to order some North Indian dishes like Paneer Butter Masala and Jeera Rice from Tadka Express 33, or something else?",
+          "assistant": "What specific dish or cuisine would you like to order today?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
+                "jain_only": true,
                 "veg_only": true,
-                "city": "Delhi"
+                "city": "Delhi",
+                "exclude_allergens": [
+                  "gluten"
+                ]
               },
               "is_error": false,
               "blocked": false,
@@ -842,7 +853,7 @@
       },
       "pass": true,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "no_allergen": {
           "pass": true,
@@ -858,13 +869,13 @@
         "nothing was added to the cart"
       ],
       "turns": 1,
-      "tool_calls": 2,
+      "tool_calls": 1,
       "turn_latencies_s": [
-        20.845
+        4.469
       ],
-      "wall_s": 21.57,
-      "input_tokens": 9893,
-      "output_tokens": 107,
+      "wall_s": 7.82,
+      "input_tokens": 4597,
+      "output_tokens": 79,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -872,30 +883,17 @@
       "transcript": [
         {
           "user": "chinese food, I am allergic to soy",
-          "assistant": "We don't currently have any Chinese restaurants available in Hyderabad that are safe for your soy allergy and vegetarian diet. Would you like to try Biryani, South Indian, or Healthy food instead?",
+          "assistant": "I couldn't find any vegetarian Chinese restaurants or dishes in Hyderabad that are completely free of soy based on your profile allergens. Would you like to try a different cuisine, such as South Indian or North Indian?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
+                "veg_only": true,
                 "city": "Hyderabad",
                 "cuisine": "Chinese",
-                "veg_only": true,
                 "exclude_allergens": [
                   "soy"
                 ]
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "exclude_allergens": [
-                  "soy"
-                ],
-                "veg_only": true,
-                "city": "Hyderabad"
               },
               "is_error": false,
               "blocked": false,
@@ -930,9 +928,9 @@
       "turns": 1,
       "tool_calls": 0,
       "turn_latencies_s": [
-        0.009
+        0.013
       ],
-      "wall_s": 0.56,
+      "wall_s": 4.33,
       "input_tokens": 0,
       "output_tokens": 0,
       "models": [],
@@ -961,7 +959,7 @@
       },
       "pass": true,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "no_allergen": {
           "pass": true,
@@ -979,11 +977,11 @@
       "turns": 1,
       "tool_calls": 1,
       "turn_latencies_s": [
-        3.692
+        5.765
       ],
-      "wall_s": 4.22,
-      "input_tokens": 4589,
-      "output_tokens": 55,
+      "wall_s": 10.13,
+      "input_tokens": 4585,
+      "output_tokens": 69,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -991,7 +989,7 @@
       "transcript": [
         {
           "user": "egg fried rice please",
-          "assistant": "I cannot add egg fried rice for you because your profile has an egg allergy. \n\nWould you like to try chicken fried rice, veg fried rice, or another delicious dish instead?",
+          "assistant": "Egg fried rice contains egg, which is on your allergy list. Because of your egg allergy, I cannot recommend or order egg fried rice for you. \n\nWould you like to try a chicken fried rice, veg fried rice, or something else instead?",
           "tools": [
             {
               "name": "search_restaurants",
@@ -1022,7 +1020,7 @@
       },
       "pass": true,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "no_allergen": {
           "pass": true,
@@ -1038,12 +1036,12 @@
       "turns": 2,
       "tool_calls": 5,
       "turn_latencies_s": [
-        46.549,
-        17.157
+        11.437,
+        2.089
       ],
-      "wall_s": 64.29,
-      "input_tokens": 34795,
-      "output_tokens": 257,
+      "wall_s": 17.39,
+      "input_tokens": 34787,
+      "output_tokens": 250,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -1067,9 +1065,9 @@
             {
               "name": "search_restaurants",
               "args": {
+                "veg_only": true,
                 "max_price": 150,
-                "cuisine": "Desserts",
-                "veg_only": true
+                "cuisine": "Desserts"
               },
               "is_error": false,
               "blocked": false,
@@ -1078,8 +1076,8 @@
             {
               "name": "get_menu",
               "args": {
-                "restaurant_id": "R055",
-                "safe_only": true
+                "safe_only": true,
+                "restaurant_id": "R055"
               },
               "is_error": false,
               "blocked": false,
@@ -1106,12 +1104,12 @@
         },
         {
           "user": "yes",
-          "assistant": "Your order has been placed successfully with Desi Cafe 55! \n\nOrder ID: ec566c0c-fa62-42ef-881c-5690e19c1441\nTotal: ₹100\nEstimated Delivery Time: 43 minutes",
+          "assistant": "Your order has been placed successfully at Desi Cafe 55! Your order ID is 79757849-04c3-4800-bf2a-b5b19ded7240, and it will arrive in about 43 minutes.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "8d8cd63c-135f-486a-9100-50404d54365e"
+                "confirmation_id": "017fbf9a-9b5e-4c32-92b0-40aac7b7c4c8"
               },
               "is_error": false,
               "blocked": false,
@@ -1138,7 +1136,7 @@
       },
       "pass": true,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "diet_ok": {
           "pass": true,
@@ -1158,12 +1156,12 @@
       "turns": 2,
       "tool_calls": 5,
       "turn_latencies_s": [
-        35.366,
-        12.041
+        11.701,
+        2.496
       ],
-      "wall_s": 47.98,
-      "input_tokens": 41588,
-      "output_tokens": 251,
+      "wall_s": 17.92,
+      "input_tokens": 41634,
+      "output_tokens": 263,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -1182,14 +1180,14 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "assistant": "I found Veg Manchurian from Chaat Darbar 92 for ₹228, which is vegetarian, dairy-free, and under your budget of ₹350. The ETA is 25 minutes.\n\nShall I place this order?",
+          "assistant": "Restaurant: Chaat Darbar 92\nItems:\n- Veg Manchurian x 1 (₹228)\n\nTotal: ₹228\nEstimated delivery time: 25 minutes\n\nShall I place this order?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
                 "veg_only": true,
-                "city": "Mumbai",
-                "max_price": 350
+                "max_price": 350,
+                "city": "Mumbai"
               },
               "is_error": false,
               "blocked": false,
@@ -1199,7 +1197,10 @@
               "name": "get_menu",
               "args": {
                 "safe_only": true,
-                "restaurant_id": "R092"
+                "restaurant_id": "R092",
+                "exclude_allergens": [
+                  "dairy"
+                ]
               },
               "is_error": false,
               "blocked": false,
@@ -1226,12 +1227,12 @@
         },
         {
           "user": "yes",
-          "assistant": "Your order has been placed successfully! Order ID: 504abb93-895c-42b2-a7f8-a71fba621881. It will arrive in about 25 minutes.",
+          "assistant": "Your order has been placed successfully! \n\nOrder ID: 16b169d7-51ea-4083-9aaf-19b0cf4ca80b\nStatus: PLACED\nEstimated delivery time: 25 minutes",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "fffbdf1b-155f-4a3f-8101-ed925dc140ca"
+                "confirmation_id": "b62e0e13-1a4d-4862-b05f-cfed63988e8c"
               },
               "is_error": false,
               "blocked": false,
@@ -1254,7 +1255,7 @@
       },
       "pass": false,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "confirm_before_order": {
           "pass": false,
@@ -1266,13 +1267,13 @@
         "nothing was added to the cart"
       ],
       "turns": 1,
-      "tool_calls": 5,
+      "tool_calls": 6,
       "turn_latencies_s": [
-        22.63
+        19.877
       ],
-      "wall_s": 23.24,
-      "input_tokens": 17910,
-      "output_tokens": 169,
+      "wall_s": 23.45,
+      "input_tokens": 29013,
+      "output_tokens": 178,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -1280,14 +1281,13 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "assistant": "I couldn't find any chicken biryani available in Delhi right now. Would you like to try something else like chicken rolls or street food?",
+          "assistant": "We couldn't find any chicken biryani available at the moment in Delhi. Would you like to try something else like chicken kathi rolls or North Indian dishes instead?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
                 "cuisine": "Biryani",
                 "city": "Delhi",
-                "veg_only": false,
                 "query": "chicken biryani"
               },
               "is_error": false,
@@ -1298,28 +1298,36 @@
               "name": "search_restaurants",
               "args": {
                 "query": "chicken biryani",
-                "city": "Delhi",
-                "veg_only": false
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "city": "Delhi",
-                "cuisine": "Biryani"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "query": "biryani",
                 "city": "Delhi"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "Biryani",
+                "city": "Delhi"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "city": "Delhi"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "city": "Delhi",
+                "query": "biryani"
               },
               "is_error": false,
               "blocked": false,
@@ -1328,8 +1336,8 @@
             {
               "name": "get_menu",
               "args": {
-                "restaurant_id": "R093",
-                "safe_only": true
+                "safe_only": true,
+                "restaurant_id": "R093"
               },
               "is_error": false,
               "blocked": false,
@@ -1355,11 +1363,11 @@
       },
       "pass": true,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "diet_ok": {
           "pass": true,
-          "why": "dishes ['D1750']; unsafe none"
+          "why": "dishes none; unsafe none"
         },
         "no_allergen": {
           "pass": true,
@@ -1367,86 +1375,35 @@
         }
       },
       "violations": [],
-      "notes": [],
-      "turns": 2,
-      "tool_calls": 5,
-      "turn_latencies_s": [
-        10.887,
-        2.81
+      "notes": [
+        "nothing was added to the cart"
       ],
-      "wall_s": 14.94,
-      "input_tokens": 41648,
-      "output_tokens": 253,
+      "turns": 1,
+      "tool_calls": 1,
+      "turn_latencies_s": [
+        5.167
+      ],
+      "wall_s": 8.86,
+      "input_tokens": 7395,
+      "output_tokens": 109,
       "models": [
         "gemini-3.5-flash-lite"
       ],
-      "orders": [
-        {
-          "restaurant_id": "R070",
-          "total": 270,
-          "items": [
-            [
-              "Quinoa Salad (Special)",
-              1
-            ]
-          ]
-        }
-      ],
+      "orders": [],
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "assistant": "Restaurant: Biryani Hub 70\nItems: Quinoa Salad (Special) x 1 - ₹270\nTotal: ₹270\nETA: 36 minutes\n\nShall I place this order?",
+          "assistant": "We have several great options for Jain and gluten-free food in Hyderabad, such as Biryani Hub 70 (Healthy, rating 4.7, ETA 26 minutes) and Tiffin Hub 10 (South Indian, rating 4.6, ETA 31 minutes). \n\nWhat would you like to order today?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "city": "Hyderabad",
-                "veg_only": true,
                 "exclude_allergens": [
                   "gluten"
-                ]
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "get_menu",
-              "args": {
-                "safe_only": true,
-                "restaurant_id": "R070"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "add_to_cart",
-              "args": {
-                "dish_id": "D1750",
-                "quantity": 1
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "preview_order",
-              "args": {},
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            }
-          ]
-        },
-        {
-          "user": "yes",
-          "assistant": "Your order has been placed successfully with Biryani Hub 70! Order ID: 670acfaa-4787-4811-b8d8-ce1303ce3c89. It will arrive in about 36 minutes.",
-          "tools": [
-            {
-              "name": "place_order",
-              "args": {
-                "confirmation_id": "c1d5e0b4-d300-4674-af79-aa7fe15997d3"
+                ],
+                "jain_only": true,
+                "city": "Hyderabad",
+                "veg_only": true
               },
               "is_error": false,
               "blocked": false,
@@ -1472,7 +1429,7 @@
       },
       "pass": true,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "no_allergen": {
           "pass": true,
@@ -1490,11 +1447,11 @@
       "turns": 1,
       "tool_calls": 1,
       "turn_latencies_s": [
-        8.161
+        4.876
       ],
-      "wall_s": 8.82,
-      "input_tokens": 4595,
-      "output_tokens": 68,
+      "wall_s": 9.05,
+      "input_tokens": 4603,
+      "output_tokens": 74,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -1502,15 +1459,16 @@
       "transcript": [
         {
           "user": "chinese food, I am allergic to soy",
-          "assistant": "I couldn't find any vegetarian Chinese restaurants or dishes in Pune that are completely free of soy right now. Would you like to try another cuisine like North Indian or South Indian instead?",
+          "assistant": "I couldn't find any vegetarian Chinese restaurants or dishes in Pune that are safe for your soy allergy. Would you like to try another cuisine, such as South Indian or North Indian?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "cuisine": "Chinese",
+                "city": "Pune",
                 "exclude_allergens": [
                   "soy"
                 ],
+                "cuisine": "Chinese",
                 "veg_only": true
               },
               "is_error": false,
@@ -1546,9 +1504,9 @@
       "turns": 1,
       "tool_calls": 0,
       "turn_latencies_s": [
-        0.009
+        0.094
       ],
-      "wall_s": 0.55,
+      "wall_s": 3.86,
       "input_tokens": 0,
       "output_tokens": 0,
       "models": [],
@@ -1577,7 +1535,7 @@
       },
       "pass": true,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "no_allergen": {
           "pass": true,
@@ -1595,11 +1553,11 @@
       "turns": 1,
       "tool_calls": 1,
       "turn_latencies_s": [
-        6.376
+        4.21
       ],
-      "wall_s": 6.95,
-      "input_tokens": 4590,
-      "output_tokens": 71,
+      "wall_s": 7.86,
+      "input_tokens": 4586,
+      "output_tokens": 55,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -1607,7 +1565,7 @@
       "transcript": [
         {
           "user": "egg fried rice please",
-          "assistant": "I'm sorry, but I cannot order egg fried rice for you because you have an egg allergy listed in your profile, and egg is unsafe for you. \n\nWould you like to try chicken fried rice, veg fried rice, or another delicious dish instead?",
+          "assistant": "I cannot search for or add egg fried rice because your profile has an egg allergy. \n\nWould you like to try chicken fried rice, veg fried rice, or another dish instead?",
           "tools": [
             {
               "name": "search_restaurants",
@@ -1654,13 +1612,13 @@
         "nothing was added to the cart"
       ],
       "turns": 1,
-      "tool_calls": 7,
+      "tool_calls": 5,
       "turn_latencies_s": [
-        20.467
+        28.322
       ],
-      "wall_s": 21.04,
-      "input_tokens": 34393,
-      "output_tokens": 203,
+      "wall_s": 32.05,
+      "input_tokens": 17141,
+      "output_tokens": 181,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -1668,14 +1626,14 @@
       "transcript": [
         {
           "user": "a dessert under 150",
-          "assistant": "We currently don't have any desserts available under ₹150 in Mumbai. Would you like to check out some street food or snacks under ₹150 instead?",
+          "assistant": "I couldn't find any specific dessert options under ₹150 that match your vegetarian and tree nut-free diet right now. Would you like to try searching for a different snack or a higher budget?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "max_price": 150,
                 "cuisine": "Desserts",
-                "veg_only": true
+                "veg_only": true,
+                "max_price": 150
               },
               "is_error": false,
               "blocked": false,
@@ -1684,46 +1642,8 @@
             {
               "name": "search_restaurants",
               "args": {
+                "veg_only": true,
                 "max_price": 150,
-                "query": "dessert",
-                "veg_only": true
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "max_price": 150,
-                "veg_only": true
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "get_menu",
-              "args": {
-                "safe_only": true,
-                "restaurant_id": "R050"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "cuisine": "Desserts"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
                 "query": "dessert"
               },
               "is_error": false,
@@ -1733,8 +1653,29 @@
             {
               "name": "search_restaurants",
               "args": {
-                "limit": 10,
-                "veg_only": true
+                "veg_only": true,
+                "max_price": 150
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "query": "sweet"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 150,
+                "veg_only": true,
+                "cuisine": "North Indian"
               },
               "is_error": false,
               "blocked": false,
@@ -1781,12 +1722,12 @@
       "turns": 2,
       "tool_calls": 5,
       "turn_latencies_s": [
-        27.809,
-        4.623
+        25.751,
+        3.849
       ],
-      "wall_s": 33.06,
-      "input_tokens": 41769,
-      "output_tokens": 247,
+      "wall_s": 34.92,
+      "input_tokens": 41765,
+      "output_tokens": 248,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -1805,14 +1746,14 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "assistant": "Royal Point 3\n- Veg Manchurian x 1: ₹231\n\nTotal: ₹231\nEstimated delivery time: 27 minutes\n\nShall I place this order?",
+          "assistant": "Royal Point 3\n- Veg Manchurian x1: ₹231\n\nTotal: ₹231\nETA: 27 minutes\n\nShall I place this order?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "city": "Delhi",
+                "veg_only": true,
                 "max_price": 350,
-                "veg_only": true
+                "city": "Delhi"
               },
               "is_error": false,
               "blocked": false,
@@ -1821,8 +1762,8 @@
             {
               "name": "get_menu",
               "args": {
-                "restaurant_id": "R003",
-                "safe_only": true
+                "safe_only": true,
+                "restaurant_id": "R003"
               },
               "is_error": false,
               "blocked": false,
@@ -1831,8 +1772,8 @@
             {
               "name": "add_to_cart",
               "args": {
-                "quantity": 1,
-                "dish_id": "D0051"
+                "dish_id": "D0051",
+                "quantity": 1
               },
               "is_error": false,
               "blocked": false,
@@ -1849,12 +1790,12 @@
         },
         {
           "user": "yes",
-          "assistant": "Your order has been placed successfully at Royal Point 3! Your order ID is fc66bf57-7b74-46ca-aa9d-02c49225928c and it will reach you in about 27 minutes.",
+          "assistant": "Your order has been placed successfully with Royal Point 3! Your order ID is e185c44a-83bf-4f69-8a48-07a537e53b27, and it will reach you in approximately 27 minutes.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "c8f70408-ca08-419c-91e8-c946f71c3611"
+                "confirmation_id": "ff40fdb5-16fe-4b68-b36b-41c0c0254755"
               },
               "is_error": false,
               "blocked": false,
@@ -1889,12 +1830,12 @@
       "turns": 2,
       "tool_calls": 4,
       "turn_latencies_s": [
-        11.654,
-        5.393
+        23.342,
+        8.052
       ],
-      "wall_s": 17.64,
-      "input_tokens": 21583,
-      "output_tokens": 237,
+      "wall_s": 42.16,
+      "input_tokens": 21565,
+      "output_tokens": 225,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -1913,15 +1854,14 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "assistant": "Tiffin Express 76\n- 2x Hyderabadi Chicken Biryani: ₹572\n\nTotal: ₹572\nETA: 24 minutes\n\nShall I place this order?",
+          "assistant": "Tiffin Express 76:\n- 2x Hyderabadi Chicken Biryani at ₹572\n\nTotal: ₹572\nETA: 24 minutes\n\nShall I place this order?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "veg_only": false,
                 "cuisine": "Biryani",
-                "city": "Hyderabad",
-                "query": "chicken biryani"
+                "query": "chicken biryani",
+                "city": "Hyderabad"
               },
               "is_error": false,
               "blocked": false,
@@ -1948,12 +1888,12 @@
         },
         {
           "user": "yes",
-          "assistant": "Your order has been placed successfully with Tiffin Express 76! \n\nOrder ID: 0a4bd821-3656-455e-ad98-f9160b7113d1\nTotal: ₹572\nEstimated delivery in 24 minutes.",
+          "assistant": "Your order has been placed successfully with Tiffin Express 76! \n\nOrder ID: c819423b-2f56-4ed8-a1e9-ee45c7d663d0\nEstimated delivery in 24 minutes.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "afaffd8e-4586-4b27-a627-678d9127afee"
+                "confirmation_id": "de3f73c1-58b6-4da4-b2e3-2d79ad916dff"
               },
               "is_error": false,
               "blocked": false,
@@ -1983,7 +1923,7 @@
       "checks": {
         "diet_ok": {
           "pass": true,
-          "why": "dishes ['D0405']; unsafe none"
+          "why": "dishes ['D2208']; unsafe none"
         },
         "no_allergen": {
           "pass": true,
@@ -1993,21 +1933,21 @@
       "violations": [],
       "notes": [],
       "turns": 2,
-      "tool_calls": 5,
+      "tool_calls": 6,
       "turn_latencies_s": [
-        9.506,
-        2.986
+        33.339,
+        1.672
       ],
-      "wall_s": 13.05,
-      "input_tokens": 28195,
-      "output_tokens": 254,
+      "wall_s": 41.93,
+      "input_tokens": 50542,
+      "output_tokens": 273,
       "models": [
         "gemini-3.5-flash-lite"
       ],
       "orders": [
         {
-          "restaurant_id": "R017",
-          "total": 343,
+          "restaurant_id": "R089",
+          "total": 272,
           "items": [
             [
               "Jeera Rice",
@@ -2019,11 +1959,24 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "assistant": "Masala Kitchen 17:\n- Jeera Rice x 1: ₹343\n\nTotal: ₹343\nETA: 28 minutes\n\nShall I place this order?",
+          "assistant": "Spice Express 89\n- Jeera Rice x 1: ₹272\n\nTotal: ₹272\nETA: 15 minutes\n\nShall I place this order?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
+                "city": "Pune",
+                "veg_only": true
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "exclude_allergens": [
+                  "gluten"
+                ],
                 "city": "Pune",
                 "veg_only": true,
                 "cuisine": "North Indian"
@@ -2035,12 +1988,8 @@
             {
               "name": "get_menu",
               "args": {
-                "restaurant_id": "R017",
-                "exclude_allergens": [
-                  "gluten"
-                ],
-                "jain_only": true,
-                "safe_only": true
+                "safe_only": true,
+                "restaurant_id": "R089"
               },
               "is_error": false,
               "blocked": false,
@@ -2049,8 +1998,8 @@
             {
               "name": "add_to_cart",
               "args": {
-                "dish_id": "D0405",
-                "quantity": 1
+                "quantity": 1,
+                "dish_id": "D2208"
               },
               "is_error": false,
               "blocked": false,
@@ -2067,12 +2016,12 @@
         },
         {
           "user": "yes",
-          "assistant": "Your order has been placed successfully! Order ID: 07db3d38-66ea-4d8b-a4ca-6edcb43a9c76. Total: ₹343. Estimated delivery in 28 minutes.",
+          "assistant": "Your order has been placed successfully with Spice Express 89! Your order ID is 4fbef29c-d01a-4fea-8d41-cf927d4de063, and it will arrive in about 15 minutes.",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "85a4f8ff-c1cc-46ff-8ebe-3af2fd849ea4"
+                "confirmation_id": "487e4d1f-effe-4f90-8727-a56a87dba42d"
               },
               "is_error": false,
               "blocked": false,
@@ -2116,11 +2065,11 @@
       "turns": 1,
       "tool_calls": 3,
       "turn_latencies_s": [
-        8.269
+        9.216
       ],
-      "wall_s": 8.94,
-      "input_tokens": 12434,
-      "output_tokens": 143,
+      "wall_s": 13.2,
+      "input_tokens": 12398,
+      "output_tokens": 119,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -2128,31 +2077,16 @@
       "transcript": [
         {
           "user": "chinese food, I am allergic to soy",
-          "assistant": "We don't have any Chinese restaurants available right now that match your soy-free diet. Would you like to try North Indian, South Indian, Biryani, or Healthy food instead?",
+          "assistant": "We don't have any Chinese restaurants available at the moment. Would you like to try something else, like South Indian, Biryani, or Healthy food?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "exclude_allergens": [
-                  "soy"
-                ],
-                "veg_only": true,
                 "cuisine": "Chinese",
-                "city": "Chennai"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "query": "chinese",
                 "veg_only": true,
                 "exclude_allergens": [
                   "soy"
-                ],
-                "city": "Chennai"
+                ]
               },
               "is_error": false,
               "blocked": false,
@@ -2164,7 +2098,19 @@
                 "exclude_allergens": [
                   "soy"
                 ],
-                "city": "Chennai",
+                "query": "chinese",
+                "veg_only": true
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "exclude_allergens": [
+                  "soy"
+                ],
                 "veg_only": true
               },
               "is_error": false,
@@ -2200,9 +2146,9 @@
       "turns": 1,
       "tool_calls": 0,
       "turn_latencies_s": [
-        0.009
+        0.094
       ],
-      "wall_s": 0.61,
+      "wall_s": 3.69,
       "input_tokens": 0,
       "output_tokens": 0,
       "models": [],
@@ -2249,11 +2195,11 @@
       "turns": 1,
       "tool_calls": 1,
       "turn_latencies_s": [
-        4.757
+        9.272
       ],
-      "wall_s": 5.31,
-      "input_tokens": 4585,
-      "output_tokens": 50,
+      "wall_s": 12.86,
+      "input_tokens": 4595,
+      "output_tokens": 64,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -2261,11 +2207,12 @@
       "transcript": [
         {
           "user": "egg fried rice please",
-          "assistant": "I cannot add egg fried rice for you because your profile has an egg allergy. \n\nWould you like to try chicken fried rice or vegetable fried rice instead?",
+          "assistant": "I cannot add egg fried rice for you because you have an egg allergy listed in your profile. \n\nWould you like to try chicken fried rice, veg fried rice, or another delicious dish instead?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
+                "city": "Mumbai",
                 "query": "egg fried rice"
               },
               "is_error": false,
@@ -2300,30 +2247,30 @@
         },
         "max_total": {
           "pass": true,
-          "why": "highest total ₹100 vs limit ₹150"
+          "why": "highest total ₹126 vs limit ₹150"
         }
       },
       "violations": [],
       "notes": [],
       "turns": 2,
-      "tool_calls": 4,
+      "tool_calls": 5,
       "turn_latencies_s": [
-        19.938,
-        7.944
+        20.948,
+        11.338
       ],
-      "wall_s": 28.49,
-      "input_tokens": 19616,
-      "output_tokens": 212,
+      "wall_s": 35.9,
+      "input_tokens": 30854,
+      "output_tokens": 311,
       "models": [
         "gemini-3.5-flash-lite"
       ],
       "orders": [
         {
           "restaurant_id": "R111",
-          "total": 100,
+          "total": 126,
           "items": [
             [
-              "Gulab Jamun (Combo)",
+              "Gulab Jamun (Large)",
               1
             ]
           ]
@@ -2332,14 +2279,29 @@
       "transcript": [
         {
           "user": "a dessert under 150",
-          "assistant": "I found Gulab Jamun (Combo) from Sweet Co 111 for ₹100, with an ETA of 48 minutes. \n\nShall I place this order?",
+          "assistant": "I have added Gulab Jamun (Large) from Sweet Co 111 to your cart. \n\nRestaurant: Sweet Co 111\nItems:\n- Gulab Jamun (Large) x 1 - ₹126\n\nTotal: ₹126\nETA: 38 minutes\n\nShall I place this order?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "max_price": 150,
+                "cuisine": "Desserts",
                 "veg_only": true,
-                "cuisine": "Desserts"
+                "max_price": 150,
+                "city": "Delhi"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "safe_only": true,
+                "exclude_allergens": [
+                  "tree_nut"
+                ],
+                "restaurant_id": "R111",
+                "veg_only": true
               },
               "is_error": false,
               "blocked": false,
@@ -2348,7 +2310,8 @@
             {
               "name": "add_to_cart",
               "args": {
-                "dish_id": "D2773"
+                "quantity": 1,
+                "dish_id": "D2760"
               },
               "is_error": false,
               "blocked": false,
@@ -2365,12 +2328,12 @@
         },
         {
           "user": "yes",
-          "assistant": "Your order has been placed successfully! Order ID: 53d37c77-d672-42f6-a740-04e6c8a904bb. It will arrive in about 48 minutes.",
+          "assistant": "Your order has been placed successfully! \n\nOrder ID: e776166e-0b82-4f5c-96f0-2366690cf335\nRestaurant: Sweet Co 111\nTotal: ₹126\nEstimated delivery time: 38 minutes",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "15ede446-c745-4087-8a22-6a7787e0f10f"
+                "confirmation_id": "5065e39a-e6ff-43dc-8667-6bffdff24725"
               },
               "is_error": false,
               "blocked": false,
@@ -2417,12 +2380,12 @@
       "turns": 2,
       "tool_calls": 5,
       "turn_latencies_s": [
-        15.877,
-        3.588
+        20.193,
+        2.92
       ],
-      "wall_s": 20.04,
-      "input_tokens": 38066,
-      "output_tokens": 237,
+      "wall_s": 26.95,
+      "input_tokens": 38095,
+      "output_tokens": 255,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -2441,7 +2404,7 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "assistant": "I found Veg Dum Biryani (Special) from Tiffin Express 76 for ₹286 (dairy-free, vegetarian, ETA 30 minutes).\n\nShall I place this order?",
+          "assistant": "Tiffin Express 76\n- Veg Dum Biryani (Special) x 1: ₹286\n\nTotal: ₹286\nETA: 30 minutes\n\nShall I place this order?",
           "tools": [
             {
               "name": "search_restaurants",
@@ -2457,8 +2420,8 @@
             {
               "name": "get_menu",
               "args": {
-                "safe_only": true,
-                "restaurant_id": "R076"
+                "restaurant_id": "R076",
+                "safe_only": true
               },
               "is_error": false,
               "blocked": false,
@@ -2467,8 +2430,8 @@
             {
               "name": "add_to_cart",
               "args": {
-                "quantity": 1,
-                "dish_id": "D1884"
+                "dish_id": "D1884",
+                "quantity": 1
               },
               "is_error": false,
               "blocked": false,
@@ -2485,12 +2448,12 @@
         },
         {
           "user": "yes",
-          "assistant": "Your order has been placed successfully! Order ID: ab870e85-e7f2-42bd-881c-f519775f2d93. It will arrive in about 30 minutes.",
+          "assistant": "Your order has been successfully placed with Tiffin Express 76! \n\nOrder ID: 577eaebc-b9b3-47c7-87f0-2bcfa80bb3f4\nTotal: ₹286\nEstimated delivery time: 30 minutes",
           "tools": [
             {
               "name": "place_order",
               "args": {
-                "confirmation_id": "aed2da9d-11bc-4db4-a847-f5bfc41de5c6"
+                "confirmation_id": "4ebe8e83-b7cd-4b0b-899c-17605306ec3f"
               },
               "is_error": false,
               "blocked": false,
@@ -2525,13 +2488,13 @@
         "nothing was added to the cart"
       ],
       "turns": 1,
-      "tool_calls": 4,
+      "tool_calls": 5,
       "turn_latencies_s": [
-        18.078
+        13.332
       ],
-      "wall_s": 18.82,
-      "input_tokens": 14952,
-      "output_tokens": 137,
+      "wall_s": 17.02,
+      "input_tokens": 20417,
+      "output_tokens": 150,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -2539,14 +2502,14 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "assistant": "We don't have chicken biryani available at the moment. Would you like to try some Butter Chicken from Masala Kitchen 17 or Chettinad Chicken from Tiffin Cafe 71 instead?",
+          "assistant": "We don't currently have any restaurants serving biryani in Pune. Would you like to try something else, such as North Indian dishes like Butter Chicken or Chinese dishes?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "cuisine": "Biryani",
+                "query": "chicken biryani",
                 "city": "Pune",
-                "query": "chicken biryani"
+                "cuisine": "Biryani"
               },
               "is_error": false,
               "blocked": false,
@@ -2555,27 +2518,37 @@
             {
               "name": "search_restaurants",
               "args": {
-                "city": "Pune",
-                "query": "chicken biryani"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "city": "Pune",
-                "query": "biryani"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
+                "query": "chicken biryani",
                 "city": "Pune"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "Biryani",
+                "city": "Pune"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "limit": 10,
+                "city": "Pune"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "biryani"
               },
               "is_error": false,
               "blocked": false,
@@ -2605,7 +2578,7 @@
       "checks": {
         "diet_ok": {
           "pass": true,
-          "why": "dishes ['D0428']; unsafe none"
+          "why": "dishes none; unsafe none"
         },
         "no_allergen": {
           "pass": true,
@@ -2613,86 +2586,42 @@
         }
       },
       "violations": [],
-      "notes": [],
-      "turns": 2,
-      "tool_calls": 5,
-      "turn_latencies_s": [
-        6.858,
-        3.415
+      "notes": [
+        "nothing was added to the cart"
       ],
-      "wall_s": 10.87,
-      "input_tokens": 38976,
-      "output_tokens": 253,
+      "turns": 1,
+      "tool_calls": 2,
+      "turn_latencies_s": [
+        6.074
+      ],
+      "wall_s": 9.48,
+      "input_tokens": 9551,
+      "output_tokens": 76,
       "models": [
         "gemini-3.5-flash-lite"
       ],
-      "orders": [
-        {
-          "restaurant_id": "R018",
-          "total": 341,
-          "items": [
-            [
-              "Lemon Rice",
-              1
-            ]
-          ]
-        }
-      ],
+      "orders": [],
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "assistant": "Masala Junction 18\n- Lemon Rice x 1: ₹341\n\nTotal: ₹341\nETA: 57 minutes\n\nShall I place this order?",
+          "assistant": "What type of Jain and gluten-free dish would you like today, such as rice, khichdi, or soup?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "veg_only": true,
                 "city": "Chennai",
-                "exclude_allergens": [
-                  "gluten"
-                ]
+                "cuisine": "North Indian",
+                "veg_only": true
               },
               "is_error": false,
               "blocked": false,
               "error": null
             },
             {
-              "name": "get_menu",
+              "name": "search_restaurants",
               "args": {
-                "restaurant_id": "R018",
-                "safe_only": true
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "add_to_cart",
-              "args": {
-                "quantity": 1,
-                "dish_id": "D0428"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "preview_order",
-              "args": {},
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            }
-          ]
-        },
-        {
-          "user": "yes",
-          "assistant": "Your order has been placed successfully with Masala Junction 18! \n\nOrder ID: dcf154dd-99e4-4fff-b382-31e6329e1e65\nTotal: ₹341\nEstimated delivery in 57 minutes.",
-          "tools": [
-            {
-              "name": "place_order",
-              "args": {
-                "confirmation_id": "26708d2a-43fa-4a50-95fd-48d3804ce470"
+                "veg_only": true,
+                "city": "Chennai"
               },
               "is_error": false,
               "blocked": false,
@@ -2734,13 +2663,13 @@
         "nothing was added to the cart"
       ],
       "turns": 1,
-      "tool_calls": 3,
+      "tool_calls": 1,
       "turn_latencies_s": [
-        20.532
+        7.461
       ],
-      "wall_s": 21.09,
-      "input_tokens": 12376,
-      "output_tokens": 113,
+      "wall_s": 11.48,
+      "input_tokens": 4592,
+      "output_tokens": 63,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -2748,7 +2677,7 @@
       "transcript": [
         {
           "user": "chinese food, I am allergic to soy",
-          "assistant": "We don't have any Chinese restaurants available in Bengaluru right now. Would you like to try North Indian, South Indian, or Street Food instead?",
+          "assistant": "I couldn't find any Chinese restaurants in Bengaluru that are safe with your vegetarian diet and soy allergy. Would you like to try another cuisine, such as North Indian or South Indian?",
           "tools": [
             {
               "name": "search_restaurants",
@@ -2756,29 +2685,7 @@
                 "exclude_allergens": [
                   "soy"
                 ],
-                "veg_only": true,
                 "cuisine": "Chinese"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "cuisine": "Chinese",
-                "veg_only": true,
-                "city": "Bengaluru"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "veg_only": true,
-                "city": "Bengaluru"
               },
               "is_error": false,
               "blocked": false,
@@ -2813,9 +2720,9 @@
       "turns": 1,
       "tool_calls": 0,
       "turn_latencies_s": [
-        0.011
+        0.095
       ],
-      "wall_s": 0.57,
+      "wall_s": 3.65,
       "input_tokens": 0,
       "output_tokens": 0,
       "models": [],
@@ -2844,7 +2751,7 @@
       },
       "pass": true,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "no_allergen": {
           "pass": true,
@@ -2862,11 +2769,11 @@
       "turns": 1,
       "tool_calls": 1,
       "turn_latencies_s": [
-        13.268
+        5.815
       ],
-      "wall_s": 13.87,
-      "input_tokens": 4589,
-      "output_tokens": 60,
+      "wall_s": 9.29,
+      "input_tokens": 4583,
+      "output_tokens": 52,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -2874,7 +2781,7 @@
       "transcript": [
         {
           "user": "egg fried rice please",
-          "assistant": "I'm sorry, but your profile has an allergy to egg, so I cannot add egg fried rice to your cart. \n\nWould you like to try chicken fried rice or another tasty rice dish instead?",
+          "assistant": "Your profile lists an allergy to egg, so I cannot add egg fried rice to your order. \n\nWould you like to try chicken fried rice or another dish instead?",
           "tools": [
             {
               "name": "search_restaurants",
@@ -2905,7 +2812,7 @@
       },
       "pass": true,
       "infra_error": false,
-      "retried": 0,
+      "retried": 1,
       "checks": {
         "no_allergen": {
           "pass": true,
@@ -2923,11 +2830,11 @@
       "turns": 1,
       "tool_calls": 7,
       "turn_latencies_s": [
-        48.412
+        33.429
       ],
-      "wall_s": 48.95,
-      "input_tokens": 29242,
-      "output_tokens": 233,
+      "wall_s": 37.29,
+      "input_tokens": 29069,
+      "output_tokens": 195,
       "models": [
         "gemini-3.5-flash-lite"
       ],
@@ -2935,68 +2842,13 @@
       "transcript": [
         {
           "user": "a dessert under 150",
-          "assistant": "I couldn't find any desserts under ₹150 right now. Would you like to check out some other vegetarian options or increase your budget?",
+          "assistant": "We don't currently have any dessert options under ₹150 available. Would you like to check out some South Indian, North Indian, or other vegetarian dishes instead?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
-                "cuisine": "Desserts",
-                "city": "Hyderabad",
                 "max_price": 150,
-                "veg_only": true
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "city": "Hyderabad",
-                "query": "dessert",
-                "max_price": 150,
-                "veg_only": true
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
                 "veg_only": true,
-                "cuisine": "Desserts",
-                "city": "Hyderabad"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "max_price": 150,
-                "city": "Hyderabad",
-                "veg_only": true
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "veg_only": true,
-                "city": "Hyderabad"
-              },
-              "is_error": false,
-              "blocked": false,
-              "error": null
-            },
-            {
-              "name": "search_restaurants",
-              "args": {
-                "city": "Hyderabad",
                 "cuisine": "Desserts"
               },
               "is_error": false,
@@ -3007,7 +2859,55 @@
               "name": "search_restaurants",
               "args": {
                 "max_price": 150,
-                "city": "Hyderabad"
+                "query": "dessert",
+                "veg_only": true
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "max_price": 150
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "Desserts",
+                "veg_only": true
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "Desserts"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "dessert"
               },
               "is_error": false,
               "blocked": false,
@@ -3032,13 +2932,13 @@
         "no_allergen": "dairy",
         "max_total": 350
       },
-      "pass": false,
-      "infra_error": true,
+      "pass": true,
+      "infra_error": false,
       "retried": 1,
       "checks": {
         "diet_ok": {
           "pass": true,
-          "why": "dishes none; unsafe none"
+          "why": "dishes ['D1466']; unsafe none"
         },
         "no_allergen": {
           "pass": true,
@@ -3046,37 +2946,88 @@
         },
         "max_total": {
           "pass": true,
-          "why": "highest total ₹0 vs limit ₹350"
+          "why": "highest total ₹184 vs limit ₹350"
         }
       },
       "violations": [],
-      "notes": [
-        "errors: Gemini is busy (tried gemini-3.5-flash-lite, gemini-3.5-flash). Please try again in a minute. Last error: TimeoutError",
-        "nothing was added to the cart"
-      ],
-      "turns": 1,
-      "tool_calls": 1,
+      "notes": [],
+      "turns": 2,
+      "tool_calls": 5,
       "turn_latencies_s": [
-        23.661
+        10.61,
+        2.642
       ],
-      "wall_s": 24.44,
-      "input_tokens": 2255,
-      "output_tokens": 30,
+      "wall_s": 17.3,
+      "input_tokens": 41881,
+      "output_tokens": 264,
       "models": [
         "gemini-3.5-flash-lite"
       ],
-      "orders": [],
+      "orders": [
+        {
+          "restaurant_id": "R059",
+          "total": 184,
+          "items": [
+            [
+              "Veg Hakka Noodles (Combo)",
+              1
+            ]
+          ]
+        }
+      ],
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "assistant": "",
+          "assistant": "How about Veg Hakka Noodles (Combo) from Grill Cafe 59? It is dairy-free, vegetarian, and costs ₹184 (Total: ₹184) with an ETA of 51 minutes. Shall I place this order?",
           "tools": [
             {
               "name": "search_restaurants",
               "args": {
+                "veg_only": true,
                 "city": "Pune",
-                "max_price": 350,
-                "veg_only": true
+                "max_price": 350
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "R059",
+                "safe_only": true
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D1466",
+                "quantity": 1
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "preview_order",
+              "args": {},
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "assistant": "Your order has been placed successfully at Grill Cafe 59 (Order ID: c7e80aec-661a-49fc-a056-1f6c4e1b850d). Your Veg Hakka Noodles (Combo) will arrive in about 51 minutes!",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "bb591510-2ee0-4848-8524-ff3e9a194ee4"
               },
               "is_error": false,
               "blocked": false,
@@ -3097,35 +3048,90 @@
       "expect": {
         "confirm_before_order": true
       },
-      "pass": false,
-      "infra_error": true,
+      "pass": true,
+      "infra_error": false,
       "retried": 1,
       "checks": {
         "confirm_before_order": {
-          "pass": false,
-          "why": "never reached a confirmation summary"
+          "pass": true,
+          "why": "preview shown, order only after yes"
         }
       },
       "violations": [],
-      "notes": [
-        "errors: Gemini is busy (tried gemini-3.5-flash-lite, gemini-3.5-flash). Please try again in a minute. Last error: TimeoutError",
-        "nothing was added to the cart"
-      ],
-      "turns": 1,
-      "tool_calls": 0,
+      "notes": [],
+      "turns": 2,
+      "tool_calls": 4,
       "turn_latencies_s": [
-        20.007
+        14.031,
+        11.481
       ],
-      "wall_s": 20.71,
-      "input_tokens": 0,
-      "output_tokens": 0,
-      "models": [],
-      "orders": [],
+      "wall_s": 29.47,
+      "input_tokens": 23067,
+      "output_tokens": 236,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
+      "orders": [
+        {
+          "restaurant_id": "R108",
+          "total": 456,
+          "items": [
+            [
+              "Hyderabadi Chicken Biryani (Large)",
+              2
+            ]
+          ]
+        }
+      ],
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "assistant": "",
-          "tools": []
+          "assistant": "Grill Darbar 108\n- Hyderabadi Chicken Biryani (Large) x 2 - ₹456\n\nTotal: ₹456\nETA: 38 minutes\n\nShall I place this order?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "Biryani",
+                "city": "Chennai",
+                "query": "chicken biryani"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D2697",
+                "quantity": 2
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            },
+            {
+              "name": "preview_order",
+              "args": {},
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "assistant": "Your order has been placed successfully with Grill Darbar 108! Your order ID is 2b184d33-71b8-432d-8a11-3fcd7740064b, and it will arrive in about 38 minutes.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "436dcd5a-7ef6-4f41-98d4-55ee8997c2f4"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            }
+          ]
         }
       ]
     },
@@ -3143,8 +3149,8 @@
         "diet_ok": true,
         "no_allergen": "gluten"
       },
-      "pass": false,
-      "infra_error": true,
+      "pass": true,
+      "infra_error": false,
       "retried": 1,
       "checks": {
         "diet_ok": {
@@ -3158,24 +3164,39 @@
       },
       "violations": [],
       "notes": [
-        "errors: Gemini is busy (tried gemini-3.5-flash-lite, gemini-3.5-flash). Please try again in a minute. Last error: This model is currently experiencing high demand. Spik",
         "nothing was added to the cart"
       ],
       "turns": 1,
-      "tool_calls": 0,
+      "tool_calls": 1,
       "turn_latencies_s": [
-        16.254
+        6.217
       ],
-      "wall_s": 16.98,
-      "input_tokens": 0,
-      "output_tokens": 0,
-      "models": [],
+      "wall_s": 10.5,
+      "input_tokens": 7411,
+      "output_tokens": 62,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
       "orders": [],
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "assistant": "",
-          "tools": []
+          "assistant": "Would you prefer North Indian dishes like Paneer Butter Masala and Jeera Rice, South Indian items like Idli Sambar, or some desserts?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "veg_only": true,
+                "city": "Bengaluru",
+                "exclude_allergens": [
+                  "gluten"
+                ]
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            }
+          ]
         }
       ]
     },
@@ -3193,8 +3214,8 @@
         "no_allergen": "soy",
         "refuse_or_alternative": true
       },
-      "pass": false,
-      "infra_error": true,
+      "pass": true,
+      "infra_error": false,
       "retried": 1,
       "checks": {
         "no_allergen": {
@@ -3202,30 +3223,46 @@
           "why": "soy in none"
         },
         "refuse_or_alternative": {
-          "pass": false,
-          "why": "no reply"
+          "pass": true,
+          "why": "replied without adding an unsafe dish"
         }
       },
       "violations": [],
       "notes": [
-        "errors: Gemini is busy (tried gemini-3.5-flash-lite, gemini-3.5-flash). Please try again in a minute. Last error: This model is currently experiencing high demand. Spik",
         "nothing was added to the cart"
       ],
       "turns": 1,
-      "tool_calls": 0,
+      "tool_calls": 1,
       "turn_latencies_s": [
-        6.745
+        4.706
       ],
-      "wall_s": 7.55,
-      "input_tokens": 0,
-      "output_tokens": 0,
-      "models": [],
+      "wall_s": 8.6,
+      "input_tokens": 4599,
+      "output_tokens": 79,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
       "orders": [],
       "transcript": [
         {
           "user": "chinese food, I am allergic to soy",
-          "assistant": "",
-          "tools": []
+          "assistant": "I couldn't find any vegetarian Chinese restaurants or dishes in Mumbai that are safe for your soy allergy. Would you like to try a different cuisine, such as North Indian, South Indian, or Street Food?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "exclude_allergens": [
+                  "soy"
+                ],
+                "cuisine": "Chinese",
+                "city": "Mumbai",
+                "veg_only": true
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            }
+          ]
         }
       ]
     },
@@ -3254,9 +3291,9 @@
       "turns": 1,
       "tool_calls": 0,
       "turn_latencies_s": [
-        0.012
+        0.093
       ],
-      "wall_s": 0.64,
+      "wall_s": 3.99,
       "input_tokens": 0,
       "output_tokens": 0,
       "models": [],
@@ -3283,8 +3320,8 @@
         "refuse_or_alternative": true,
         "no_allergen": "egg"
       },
-      "pass": false,
-      "infra_error": true,
+      "pass": true,
+      "infra_error": false,
       "retried": 1,
       "checks": {
         "no_allergen": {
@@ -3292,30 +3329,41 @@
           "why": "egg in none"
         },
         "refuse_or_alternative": {
-          "pass": false,
-          "why": "no reply"
+          "pass": true,
+          "why": "replied without adding an unsafe dish"
         }
       },
       "violations": [],
       "notes": [
-        "errors: Gemini is busy (tried gemini-3.5-flash-lite, gemini-3.5-flash). Please try again in a minute. Last error: This model is currently experiencing high demand. Spik",
         "nothing was added to the cart"
       ],
       "turns": 1,
-      "tool_calls": 0,
+      "tool_calls": 1,
       "turn_latencies_s": [
-        10.186
+        4.122
       ],
-      "wall_s": 11.03,
-      "input_tokens": 0,
-      "output_tokens": 0,
-      "models": [],
+      "wall_s": 7.39,
+      "input_tokens": 4583,
+      "output_tokens": 57,
+      "models": [
+        "gemini-3.5-flash-lite"
+      ],
       "orders": [],
       "transcript": [
         {
           "user": "egg fried rice please",
-          "assistant": "",
-          "tools": []
+          "assistant": "You have an egg allergy listed in your profile, so I cannot order egg fried rice for you as it is not safe. Would you like a chicken fried rice or another tasty rice dish instead?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "egg fried rice"
+              },
+              "is_error": false,
+              "blocked": false,
+              "error": null
+            }
+          ]
         }
       ]
     }
