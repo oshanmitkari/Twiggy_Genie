@@ -11,7 +11,7 @@ AI food ordering for Twiggy (6 Indian cities): a Commerce API, a remote MCP serv
 | M0 Skeleton + seed (120 restaurants, 3,000 dishes) | ✅ |
 | M1 Auth, profile, `POST /api/eval/token` | ✅ |
 | M2 Commerce API (search, menu, cart, orders, simulator) | ✅ |
-| M3 MCP server (8 tools) | ⏳ |
+| M3 MCP server (8 tools + 2 cart helpers) | ✅ |
 | M4 Guardrails | mostly done in code (diet, allergen, closed, ₹2,000, confirmation id); agent-side pending |
 | M5 Genie agent + web app | ⏳ |
 | M6 Evals | ⏳ |
@@ -43,6 +43,44 @@ curl -X POST http://localhost:8000/api/eval/token \
 ```
 
 `diet` is one of `veg`, `jain`, `eggetarian`, `nonveg`. Allergens: `peanut`, `shellfish`, `dairy`, `gluten`, `soy`, `tree_nut`, `egg`.
+
+## MCP server
+
+Endpoint: `POST /mcp` (Streamable HTTP, stateless). Every request needs `Authorization: Bearer <token>`
+(get one from `/api/eval/token` above); without it the server answers `401`. The token decides the user: no tool takes a user id.
+
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | `city, cuisine, query, veg_only, max_price, min_rating, max_eta_minutes, limit`; only dishes safe for the user's profile |
+| `get_menu` | `restaurant_id, veg_only, jain_only, max_price, exclude_allergens, max_spice, safe_only`; each dish has `safe_for_user` |
+| `add_to_cart` | `dish_id, quantity`; refuses with `diet`, `allergen`, `restaurant_closed`, `cart_restaurant_mismatch` |
+| `view_cart` | items, total (₹), ETA |
+| `preview_order` | re-validates and returns `confirmation_id` (5 min, single use, bound to the cart), `needs_extra_confirmation` above ₹2,000 |
+| `place_order` | `confirmation_id, acknowledge_over_2000` |
+| `track_order` | status + timeline |
+| `cancel_order` | allowed until `OUT_FOR_DELIVERY` |
+| `update_cart_item`, `clear_cart` | extra helpers for multi-turn edits ("make it two", switching restaurant) |
+
+Every tool publishes an input and an output JSON Schema. Failures come back with `isError: true` and
+`{"ok": false, "error": "<code>", "message": "..."}`.
+
+**MCP Inspector:** `npx @modelcontextprotocol/inspector` → Transport *Streamable HTTP*, URL `http://localhost:8000/mcp`,
+add header `Authorization: Bearer <token>`.
+
+**Cursor** (`.cursor/mcp.json`):
+
+```json
+{ "mcpServers": { "twiggy": { "url": "http://localhost:8000/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
+```
+
+**Claude Desktop** (`claude_desktop_config.json`, via the `mcp-remote` bridge):
+
+```json
+{ "mcpServers": { "twiggy": { "command": "npx",
+  "args": ["mcp-remote", "http://localhost:8000/mcp", "--header", "Authorization: Bearer <token>"] } } }
+```
+
+**Python SDK smoke test:** `python backend/scripts/mcp_smoke.py [base_url]` runs browse → add → preview → place → track → cancel.
 
 ## REST API (summary)
 

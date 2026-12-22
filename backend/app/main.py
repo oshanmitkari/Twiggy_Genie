@@ -1,4 +1,8 @@
-"""FastAPI app: REST API under /api (MCP is mounted at /mcp in M3)."""
+"""Entry point: `uvicorn app.main:app`.
+
+`app` is a tiny ASGI dispatcher: /mcp -> MCP Streamable HTTP server, everything else -> FastAPI (`api_app`).
+(Dispatching instead of `mount` avoids Starlette's /mcp -> /mcp/ redirect, which MCP clients don't follow.)
+"""
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
@@ -8,6 +12,7 @@ from fastapi.responses import JSONResponse
 from .api import auth, cart, eval_token, orders, profile, restaurants
 from .db import SessionLocal, init_db
 from .domain.errors import DomainError
+from .mcp_server import build_mcp_asgi, mcp
 from .models import Restaurant
 
 
@@ -19,14 +24,15 @@ async def lifespan(app: FastAPI):
             from .seed import seed
 
             seed(db)
-    yield
+    async with mcp.session_manager.run():  # task group for the /mcp transport
+        yield
 
 
-app = FastAPI(title="Twiggy Commerce API", version="0.1.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+api_app = FastAPI(title="Twiggy Commerce API", version="0.3.0", lifespan=lifespan)
+api_app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
-@app.exception_handler(DomainError)
+@api_app.exception_handler(DomainError)
 async def domain_error_handler(request: Request, exc: DomainError):
     return JSONResponse(status_code=exc.status, content=exc.to_dict())
 
@@ -45,4 +51,14 @@ api.include_router(eval_token.router)
 api.include_router(restaurants.router)
 api.include_router(cart.router)
 api.include_router(orders.router)
-app.include_router(api)
+api_app.include_router(api)
+
+_mcp_asgi = build_mcp_asgi()
+
+
+async def app(scope, receive, send):
+    path = scope.get("path", "")
+    if scope["type"] == "http" and (path == "/mcp" or path.startswith("/mcp/")):
+        await _mcp_asgi(scope, receive, send)
+    else:  # http, websocket and lifespan
+        await api_app(scope, receive, send)
