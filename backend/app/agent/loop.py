@@ -205,7 +205,7 @@ async def run_turn(conv: Conversation, user: User, text: str, llm, toolbox: McpT
         _append_assistant_note(llm, conv.history, clarify)
         yield _event("token", text=clarify)
         conv.transcript.append({"turn": conv.turn, "role": "assistant", "text": clarify, "precheck": True})
-        yield _done(conv, started, tool_calls, usage)
+        yield _done(conv, started, tool_calls, usage, getattr(llm, "last_model", None))
         return
 
     llm.add_user(conv.history, text)
@@ -258,7 +258,7 @@ async def run_turn(conv: Conversation, user: User, text: str, llm, toolbox: McpT
         yield _event("token", text="\n(I stopped after too many steps. Please try rephrasing.)")
 
     conv.transcript.append({"turn": conv.turn, "role": "assistant", "text": "".join(reply_parts).strip()})
-    yield _done(conv, started, tool_calls, usage)
+    yield _done(conv, started, tool_calls, usage, getattr(llm, "last_model", None))
 
 
 def _update_state(conv: Conversation, name: str, is_error: bool, data: dict) -> None:
@@ -295,10 +295,11 @@ def _append_assistant_note(llm, history: list, text: str) -> None:
         history.append(("model", (text, [])))
 
 
-def _done(conv: Conversation, started: float, tool_calls: int, usage: Usage) -> dict:
+def _done(conv: Conversation, started: float, tool_calls: int, usage: Usage, model: str | None = None) -> dict:
     conv.usage.input_tokens += usage.input_tokens
     conv.usage.output_tokens += usage.output_tokens
     return _event("done", conversation_id=conv.id, turn=conv.turn, tool_calls=tool_calls,
                   latency_s=round(time.perf_counter() - started, 3),
                   usage={"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens},
-                  awaiting_confirmation=conv.preview is not None)
+                  awaiting_confirmation=conv.preview is not None,
+                  model=model if usage.input_tokens else None)  # None when no LLM call was made (pre-check)

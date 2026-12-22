@@ -4,6 +4,7 @@ Events: conversation, token, tool_call, tool_result, cart, error, done.
 The agent calls our own MCP server with the caller's bearer token, so it can do exactly what the user can.
 """
 import json
+import logging
 from functools import lru_cache
 
 from fastapi import APIRouter, Depends, Request
@@ -17,6 +18,7 @@ from ..models import User
 from ..security import current_user
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+log = logging.getLogger("twiggy.chat")
 
 
 class ChatIn(BaseModel):
@@ -39,6 +41,13 @@ async def get_llm():
 
 def get_mcp_url() -> str:
     return settings.agent_mcp_url
+
+
+def _root_cause(e: BaseException) -> BaseException:
+    """The MCP client runs inside a TaskGroup, so errors arrive wrapped in ExceptionGroups: unwrap them."""
+    while isinstance(e, BaseExceptionGroup) and e.exceptions:
+        e = e.exceptions[0]
+    return e
 
 
 def _sse(event: dict) -> str:
@@ -65,7 +74,9 @@ async def chat(body: ChatIn, request: Request, user: User = Depends(current_user
                     async for ev in run_turn(conv, user, body.message, llm, toolbox):
                         yield _sse(ev)
             except Exception as e:  # noqa: BLE001 - always close the stream cleanly
-                yield _sse({"type": "error", "message": f"Agent failed: {type(e).__name__}: {str(e)[:200]}"})
+                root = _root_cause(e)
+                log.exception("chat turn failed (root cause %s)", type(root).__name__)
+                yield _sse({"type": "error", "message": f"Agent failed: {type(root).__name__}: {str(root)[:200]}"})
                 yield _sse({"type": "done", "conversation_id": conv.id})
 
     return StreamingResponse(events(), media_type="text/event-stream",

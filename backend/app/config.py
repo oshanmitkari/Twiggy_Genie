@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = "gemini-3.5-flash-lite"
     # Tried in order when the primary model is overloaded (429/5xx) before any output
-    llm_fallback_models: str = "gemini-3.5-flash,gemini-3.8-flash"
+    llm_fallback_models: str = "gemini-3.5-flash"
     llm_base_url: str = "https://api.groq.com/openai/v1"  # only for llm_provider=openai
     # USD per 1M tokens, for the cost column in evals (0 = free tier)
     llm_price_in_per_mtok: float = 0.0

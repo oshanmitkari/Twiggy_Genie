@@ -55,6 +55,21 @@ class LLMError(RuntimeError):
 
 
 # --------------------------------------------------------------------------- Gemini (google-genai)
+def _quota_info(e) -> tuple[str | None, float]:
+    """(quotaId, retry seconds) from a Gemini 429 body, e.g. ('GenerateRequestsPerMinute...', 12.0)."""
+    det = e.details if isinstance(getattr(e, "details", None), dict) else {}
+    quota, retry = None, 0.0
+    for d in (det.get("error") or {}).get("details") or []:
+        for v in d.get("violations") or []:
+            quota = quota or v.get("quotaId")
+        if d.get("retryDelay"):
+            try:
+                retry = float(str(d["retryDelay"]).rstrip("s"))
+            except ValueError:
+                pass
+    return quota, retry
+
+
 class GeminiLLM:
     """Streams from `model`. On 429/500/503 *before any output*, retries once, then falls back down `fallbacks`."""
 
@@ -62,6 +77,7 @@ class GeminiLLM:
     RETRYABLE = {429, 500, 503}
     FIRST_CHUNK_TIMEOUT = 20.0  # seconds to wait for a model to start answering before falling back
     COOLDOWN = 120.0  # after a model fails, skip it for this long (unless it is the last one left)
+    MAX_QUOTA_WAIT = 30.0  # wait up to this long when Google says "retry in Ns" for a per-minute quota
 
     def __init__(self, api_key: str, model: str, fallbacks: list[str] | None = None):
         from google import genai
@@ -147,11 +163,29 @@ class GeminiLLM:
                                 time.perf_counter() - t0)
                     self._cooling[model] = time.monotonic() + self.COOLDOWN
                     break  # a queued model won't get faster by retrying: go to the next model
+                except (httpx.HTTPError, OSError) as e:  # network trouble (connect/read timeouts, resets)
+                    last_error = e
+                    log.warning("gemini %s attempt %d: network error %s after %.1fs", model, attempt + 1,
+                                type(e).__name__, time.perf_counter() - t0)
+                    if emitted:
+                        raise LLMError(f"Gemini connection dropped mid-answer: {type(e).__name__}") from e
+                    if attempt:
+                        self._cooling[model] = time.monotonic() + self.COOLDOWN
+                    continue
                 except errors.APIError as e:
                     last_error = e
-                    log.warning("gemini %s attempt %d: error %s after %.1fs", model, attempt + 1,
-                                getattr(e, "code", "?"), time.perf_counter() - t0)
+                    quota, retry_after = _quota_info(e)
+                    log.warning("gemini %s attempt %d: error %s%s after %.1fs", model, attempt + 1,
+                                getattr(e, "code", "?"), f" ({quota}, retry in {retry_after:.0f}s)" if quota else "",
+                                time.perf_counter() - t0)
                     if not emitted and getattr(e, "code", None) in self.RETRYABLE:
+                        if quota and "PerDay" in quota:
+                            # daily quota: no point retrying this model today
+                            self._cooling[model] = time.monotonic() + max(retry_after, 3600)
+                            break
+                        if quota and retry_after <= self.MAX_QUOTA_WAIT and not attempt:
+                            await asyncio.sleep(retry_after + 0.5)  # per-minute quota: wait it out, same model
+                            continue
                         if attempt:
                             self._cooling[model] = time.monotonic() + self.COOLDOWN
                         continue  # nothing streamed yet: safe to retry, then fall back to the next model
@@ -165,7 +199,7 @@ class GeminiLLM:
                     yield ToolCalls(calls)
                 return
         raise LLMError(f"Gemini is busy (tried {', '.join(self.models)}). Please try again in a minute. "
-                       f"Last error: {getattr(last_error, 'message', last_error)}")
+                       f"Last error: {getattr(last_error, 'message', None) or type(last_error).__name__}")
 
 
 # --------------------------------------------------------------------------- OpenAI-compatible (Groq, OpenRouter, ...)
@@ -174,6 +208,7 @@ class OpenAICompatLLM:
 
     def __init__(self, api_key: str, model: str, base_url: str):
         self.api_key, self.model, self.base_url = api_key, model, base_url.rstrip("/")
+        self.last_model = model
 
     def new_history(self) -> list:
         return []
