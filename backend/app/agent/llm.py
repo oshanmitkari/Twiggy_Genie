@@ -11,13 +11,18 @@ objects replayed verbatim (function-call parts carry thought signatures), so we 
 """
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
+import time
 import uuid
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
+
+log = logging.getLogger("twiggy.llm")
 
 from ..config import settings
 
@@ -51,13 +56,21 @@ class LLMError(RuntimeError):
 
 # --------------------------------------------------------------------------- Gemini (google-genai)
 class GeminiLLM:
-    provider = "gemini"
+    """Streams from `model`. On 429/500/503 *before any output*, retries once, then falls back down `fallbacks`."""
 
-    def __init__(self, api_key: str, model: str):
+    provider = "gemini"
+    RETRYABLE = {429, 500, 503}
+    FIRST_CHUNK_TIMEOUT = 20.0  # seconds to wait for a model to start answering before falling back
+    COOLDOWN = 120.0  # after a model fails, skip it for this long (unless it is the last one left)
+
+    def __init__(self, api_key: str, model: str, fallbacks: list[str] | None = None):
         from google import genai
 
         self.client = genai.Client(api_key=api_key)
         self.model = model
+        self.models = [model, *[m for m in (fallbacks or []) if m and m != model]]
+        self.last_model = model  # which model actually answered the last call (for cost reporting)
+        self._cooling: dict[str, float] = {}  # model -> monotonic time it may be tried again
 
     def new_history(self) -> list:
         return []
@@ -89,31 +102,70 @@ class GeminiLLM:
             system_instruction=system, tools=self._tools(tools), temperature=0.2,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         )
-        parts, calls, usage = [], [], Usage()
-        try:
-            stream = await self.client.aio.models.generate_content_stream(
-                model=self.model, contents=history, config=config)
-            async for chunk in stream:
-                if chunk.usage_metadata:
-                    usage = Usage(chunk.usage_metadata.prompt_token_count or 0,
-                                  (chunk.usage_metadata.candidates_token_count or 0)
-                                  + (chunk.usage_metadata.thoughts_token_count or 0))
-                cand = (chunk.candidates or [None])[0]
-                if not cand or not cand.content or not cand.content.parts:
-                    continue
-                for p in cand.content.parts:
-                    parts.append(p)
-                    if p.function_call:
-                        fc = p.function_call
-                        calls.append(ToolCall(name=fc.name, args=dict(fc.args or {}), id=fc.id or ToolCall("", {}).id))
-                    elif p.text and not p.thought:
-                        yield TextDelta(p.text)
-        except errors.APIError as e:
-            raise LLMError(f"Gemini error {getattr(e, 'code', '')}: {getattr(e, 'message', e)}") from e
-        history.append(types.Content(role="model", parts=parts or [types.Part.from_text(text="")]))
-        yield usage
-        if calls:
-            yield ToolCalls(calls)
+        last_error: Exception | None = None
+        now = time.monotonic()
+        ready = [m for m in self.models if self._cooling.get(m, 0) <= now]
+        for model in ready or self.models[-1:]:
+            for attempt in range(2):
+                if attempt:
+                    await asyncio.sleep(2.0)
+                parts: list = []
+                calls: list[ToolCall] = []
+                usage, emitted = Usage(), False
+                t0 = time.perf_counter()
+                try:
+                    stream = await asyncio.wait_for(self.client.aio.models.generate_content_stream(
+                        model=model, contents=history, config=config), self.FIRST_CHUNK_TIMEOUT)
+                    it = stream.__aiter__()
+                    first = True
+                    while True:
+                        try:
+                            chunk = await (asyncio.wait_for(it.__anext__(), self.FIRST_CHUNK_TIMEOUT)
+                                           if first and not emitted else it.__anext__())
+                        except StopAsyncIteration:
+                            break
+                        first = False
+                        if chunk.usage_metadata:
+                            um = chunk.usage_metadata
+                            usage = Usage(um.prompt_token_count or 0,
+                                          (um.candidates_token_count or 0) + (um.thoughts_token_count or 0))
+                        cand = (chunk.candidates or [None])[0]
+                        if not cand or not cand.content or not cand.content.parts:
+                            continue
+                        for p in cand.content.parts:
+                            parts.append(p)
+                            if p.function_call:
+                                fc = p.function_call
+                                calls.append(ToolCall(name=fc.name, args=dict(fc.args or {}),
+                                                      id=fc.id or f"call_{uuid.uuid4().hex[:12]}"))
+                            elif p.text and not p.thought:
+                                emitted = True
+                                yield TextDelta(p.text)
+                except asyncio.TimeoutError as e:
+                    last_error = e
+                    log.warning("gemini %s attempt %d: no output after %.1fs, falling back", model, attempt + 1,
+                                time.perf_counter() - t0)
+                    self._cooling[model] = time.monotonic() + self.COOLDOWN
+                    break  # a queued model won't get faster by retrying: go to the next model
+                except errors.APIError as e:
+                    last_error = e
+                    log.warning("gemini %s attempt %d: error %s after %.1fs", model, attempt + 1,
+                                getattr(e, "code", "?"), time.perf_counter() - t0)
+                    if not emitted and getattr(e, "code", None) in self.RETRYABLE:
+                        if attempt:
+                            self._cooling[model] = time.monotonic() + self.COOLDOWN
+                        continue  # nothing streamed yet: safe to retry, then fall back to the next model
+                    raise LLMError(f"Gemini error {getattr(e, 'code', '')}: {getattr(e, 'message', e)}") from e
+                self.last_model = model
+                self._cooling.pop(model, None)
+                log.info("gemini %s ok in %.1fs (%d tool calls)", model, time.perf_counter() - t0, len(calls))
+                history.append(types.Content(role="model", parts=parts or [types.Part.from_text(text="")]))
+                yield usage
+                if calls:
+                    yield ToolCalls(calls)
+                return
+        raise LLMError(f"Gemini is busy (tried {', '.join(self.models)}). Please try again in a minute. "
+                       f"Last error: {getattr(last_error, 'message', last_error)}")
 
 
 # --------------------------------------------------------------------------- OpenAI-compatible (Groq, OpenRouter, ...)
@@ -193,4 +245,5 @@ def make_llm():
         raise LLMError("LLM_API_KEY is not set. Add it to .env (see .env.example).")
     if settings.llm_provider == "openai":
         return OpenAICompatLLM(settings.llm_api_key, settings.llm_model, settings.llm_base_url)
-    return GeminiLLM(settings.llm_api_key, settings.llm_model)
+    fallbacks = [m.strip() for m in settings.llm_fallback_models.split(",")]
+    return GeminiLLM(settings.llm_api_key, settings.llm_model, fallbacks)

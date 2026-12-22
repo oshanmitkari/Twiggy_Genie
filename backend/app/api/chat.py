@@ -29,8 +29,8 @@ def _default_llm():
     return make_llm()
 
 
-def get_llm():
-    """FastAPI dependency (tests override it with a FakeLLM)."""
+async def get_llm():
+    """FastAPI dependency (tests override it with a FakeLLM). Async so the client is built on the server event loop."""
     try:
         return _default_llm()
     except LLMError as e:

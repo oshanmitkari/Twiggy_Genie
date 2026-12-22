@@ -99,6 +99,25 @@ def test_over_2000_needs_two_yeses(live_url):
     assert r["blocked"] is False and r["result"]["total"] == 2058 and len(orders_of(user)) == 1
 
 
+def test_re_preview_of_same_cart_keeps_confirmation_progress(live_url):
+    """Seen live: after a block the model re-previewed the unchanged cart, which used to reset the yes count."""
+    token, user = new_user(live_url, diet="veg", city="Bengaluru")
+    llm = FakeLLM(Script(
+        do(("add_to_cart", {"dish_id": "D0001", "quantity": 6}), ("preview_order", {})),
+        say("6 x Mysore Masala Dosa = ₹2,058, above ₹2,000. Shall I place it?"),
+        do(("place_order", {"confirmation_id": "x"})),                       # 1st yes -> blocked (needs 2)
+        say("Please confirm ₹2,058 again."),
+        do(("preview_order", {}), ("place_order", {"confirmation_id": "x"})),  # re-preview, then place
+        say("Placed."),
+    ))
+    conv = Conversation(id="t2b", user_id=user.id)
+    asyncio.run(turn(conv, user, "6 mysore masala dosas", llm, live_url, token))
+    asyncio.run(turn(conv, user, "yes", llm, live_url, token))
+    ev = asyncio.run(turn(conv, user, "yes, confirm the big order", llm, live_url, token))
+    r = results(ev, "place_order")[0]
+    assert r["blocked"] is False and r["result"]["status"] == "PLACED" and len(orders_of(user)) == 1
+
+
 def test_cart_change_after_preview_invalidates(live_url):
     token, user = new_user(live_url, diet="veg", city="Bengaluru")
     llm = FakeLLM(Script(

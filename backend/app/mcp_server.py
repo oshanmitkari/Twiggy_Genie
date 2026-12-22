@@ -232,13 +232,17 @@ def search_restaurants(
     max_price: Annotated[int | None, Field(ge=0, description="Max price of a single dish in ₹.")] = None,
     min_rating: Annotated[float | None, Field(ge=0, le=5)] = None,
     max_eta_minutes: Annotated[int | None, Field(ge=1, description="Max prep + travel minutes.")] = None,
+    min_spice: Annotated[int | None, Field(ge=0, le=5, description="Min spice level 0-5. 'Spicy' means 3.")] = None,
+    max_spice: Annotated[int | None, Field(ge=0, le=5, description="Max spice level 0-5. 'Mild' means 2.")] = None,
+    exclude_allergens: Annotated[list[str] | None, Field(description="Extra allergens to avoid this time, e.g. ['peanut'].")] = None,
     limit: Annotated[int, Field(ge=1, le=50)] = 10,
 ) -> Annotated[CallToolResult, SearchOut]:
     """Find open restaurants with dishes that match the filters AND are safe for the user's diet and allergens.
     Results are sorted by rating, then ETA, and include the top 3 matching dishes."""
     return _run(ctx, SearchOut, lambda db, u: catalog.search_restaurants(
         db, u, city=city, cuisine=cuisine, query=query, veg_only=veg_only, max_price=max_price,
-        min_rating=min_rating, max_eta_minutes=max_eta_minutes, limit=limit))
+        min_rating=min_rating, max_eta_minutes=max_eta_minutes, min_spice=min_spice, max_spice=max_spice,
+        exclude_allergens=exclude_allergens, limit=limit))
 
 
 @mcp.tool(annotations=READ)
@@ -250,12 +254,13 @@ def get_menu(
     max_price: Annotated[int | None, Field(ge=0)] = None,
     exclude_allergens: Annotated[list[str] | None, Field(description="e.g. ['peanut','dairy']")] = None,
     max_spice: Annotated[int | None, Field(ge=0, le=5)] = None,
+    min_spice: Annotated[int | None, Field(ge=0, le=5, description="'Spicy' means 3.")] = None,
     safe_only: Annotated[bool, Field(description="Only dishes safe for the user's profile.")] = False,
 ) -> Annotated[CallToolResult, MenuOut]:
     """Menu of one restaurant. Every dish has safe_for_user (diet + allergens vs. the user's profile)."""
     return _run(ctx, MenuOut, lambda db, u: catalog.get_menu(
         db, u, restaurant_id, veg_only=veg_only, jain_only=jain_only, max_price=max_price,
-        exclude_allergens=exclude_allergens, max_spice=max_spice, safe_only=safe_only))
+        exclude_allergens=exclude_allergens, max_spice=max_spice, min_spice=min_spice, safe_only=safe_only))
 
 
 @mcp.tool(annotations=WRITE)

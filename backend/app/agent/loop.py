@@ -38,7 +38,8 @@ _YES_WORDS = {"yes", "yeah", "yep", "yup", "y", "ya", "haan", "han", "ha", "ji",
               "confirm", "confirmed", "proceed", "absolutely", "correct", "done", "place", "order", "book", "go"}
 _FILLER = {"please", "pls", "plz", "it", "the", "ahead", "do", "again", "i", "we", "that's", "thats", "fine", "that",
            "thanks", "thank", "you", "bhai", "now", "this", "one", "order", "go", "for", "me", "rs", "inr", "₹", "and",
-           "is", "good", "great", "perfect", "both", "times", "twice", "yes", "a"}
+           "is", "good", "great", "perfect", "both", "times", "twice", "yes", "a", "big", "full", "amount",
+           "total", "all", "of", "them", "my", "our", "price", "really", "sure", "definitely", "bill"}
 _REFERENCE_ONLY = re.compile(
     r"^\s*(make (it|that|them) \w+|change (it|that) to \w+|one more|another one|same again|the usual|"
     r"(add )?(one|two|three|\d+) more|double it|repeat( my)?( last)? order)\s*[.!]?\s*$", re.IGNORECASE)
@@ -155,12 +156,13 @@ def gate_place_order(conv: Conversation, latest_user_text: str, args: dict) -> t
         return _block("The preview was created in this turn. Show the summary (restaurant, items, total, ETA) and "
                       "ask the user 'Shall I place this order?'. Do not place it yet."), args
     if not is_affirmative(latest_user_text):
-        return _block("The user has not explicitly confirmed. Ask them to confirm the order shown in the preview."), args
+        return _block("The user has not explicitly confirmed. Ask them to confirm the order shown in the preview. "
+                      "The preview is still valid: do not call preview_order again."), args
     args = {**args, "confirmation_id": p["confirmation_id"]}
     if p["needs_extra_confirmation"]:
         if conv.affirmations < 2:
             return _block(f"The total is ₹{p['total']}, above ₹2,000. Ask the user to confirm a SECOND time, "
-                          "explicitly mentioning the amount. Do not place it yet."), args
+                          "explicitly mentioning the amount. Do not place it yet and do not call preview_order again."), args
         args["acknowledge_over_2000"] = True
     else:
         args["acknowledge_over_2000"] = False
@@ -265,11 +267,21 @@ def _update_state(conv: Conversation, name: str, is_error: bool, data: dict) -> 
     if name in CART_TOOLS:
         conv.preview, conv.affirmations = None, 0
     elif name == "preview_order":
-        conv.preview = {"confirmation_id": data["confirmation_id"], "total": data["total"],
+        snapshot = _cart_snapshot(data)
+        old = conv.preview
+        if old and old.get("snapshot") == snapshot:
+            # Same cart the user already saw: just refresh the id; keep the turn it was shown in and their yeses.
+            old["confirmation_id"] = data["confirmation_id"]
+            return
+        conv.preview = {"confirmation_id": data["confirmation_id"], "total": data["total"], "snapshot": snapshot,
                         "needs_extra_confirmation": data["needs_extra_confirmation"], "turn": conv.turn}
         conv.affirmations = 0
     elif name == "place_order":
         conv.preview, conv.affirmations = None, 0
+
+
+def _cart_snapshot(preview: dict) -> tuple:
+    return (preview.get("total"), tuple(sorted((i.get("dish_id"), i.get("quantity")) for i in preview.get("items", []))))
 
 
 def _append_assistant_note(llm, history: list, text: str) -> None:

@@ -1,5 +1,6 @@
 from app.db import SessionLocal
-from app.models import Dish
+from app.domain import catalog
+from app.models import Dish, User
 
 
 def test_search_respects_profile_city_and_open(client, eval_user):
@@ -56,3 +57,18 @@ def test_menu_r001_with_safety_flags(client, eval_user):
 def test_unknown_restaurant(client):
     r = client.get("/api/restaurants/R999/menu")
     assert r.status_code == 404 and r.json()["error"] == "not_found"
+
+
+def test_taste_words_become_spice_filters():
+    db = SessionLocal()
+    u = User(email="spice@x", password_hash="", diet="veg", allergens=["peanut"], city="Bengaluru")
+    spicy = catalog.search_restaurants(db, u, query="something spicy", max_price=300)
+    assert spicy["total_matches"] > 0 and spicy["filters_applied"]["min_spice"] == 3
+    assert all(d["spice_level"] >= 3 for r in spicy["restaurants"] for d in r["top_dishes"])
+    mild = catalog.search_restaurants(db, u, query="mild dosa")
+    assert mild["filters_applied"]["query_words"] == ["dosa"]
+    assert all(d["spice_level"] <= 2 for r in mild["restaurants"] for d in r["top_dishes"])
+    no_dairy = catalog.search_restaurants(db, u, exclude_allergens=["dairy"])
+    ids = [d["id"] for r in no_dairy["restaurants"] for d in r["top_dishes"]]
+    assert all("dairy" not in (db.get(Dish, i).allergens or []) for i in ids)
+    db.close()

@@ -12,6 +12,7 @@ import pytest
 _tmpdir = tempfile.mkdtemp(prefix="twiggy-test-")
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmpdir}/test.db"
 os.environ["JWT_SECRET"] = "test-secret-at-least-32-bytes-long-xx"
+os.environ["SIM_SPEED"] = "1"  # tests assume real-time order stages, whatever .env says
 
 import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
