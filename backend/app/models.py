@@ -121,6 +121,7 @@ class Order(Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     items: Mapped[list["OrderItem"]] = relationship(back_populates="order", cascade="all, delete-orphan")
+    restaurant: Mapped["Restaurant"] = relationship()
 
 
 class OrderItem(Base):

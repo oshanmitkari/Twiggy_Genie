@@ -1,77 +1,111 @@
-import { useEffect, useState } from "react";
-import Auth, { ProfileFields, profilePayload } from "./Auth.jsx";
+import { useCallback, useEffect, useState } from "react";
+import Auth from "./Auth.jsx";
+import Browse from "./Browse.jsx";
+import CartPage from "./CartPage.jsx";
 import CartPanel from "./CartPanel.jsx";
 import Chat from "./Chat.jsx";
-import { api, auth } from "./api.js";
+import Orders from "./Orders.jsx";
+import Profile from "./Profile.jsx";
+import Restaurant from "./Restaurant.jsx";
+import { api, auth, currentRoute, go, rupees } from "./api.js";
 
-function ProfileDialog({ user, onSaved, onClose }) {
-  const [p, setP] = useState({ ...user, budget: user.budget ?? "", address: user.address ?? "" });
-  const [err, setErr] = useState("");
-  async function save() {
-    try {
-      const { user: u } = await api("/profile", { method: "PUT", body: profilePayload(p) });
-      onSaved(u);
-    } catch (e) {
-      setErr(e.message);
-    }
-  }
-  return (
-    <div className="overlay" onClick={onClose}>
-      <div className="card dialog" onClick={(e) => e.stopPropagation()}>
-        <h3>Your profile</h3>
-        <ProfileFields value={p} onChange={setP} />
-        {err && <div className="error">{err}</div>}
-        <div className="row end">
-          <button className="secondary" onClick={onClose}>Cancel</button>
-          <button className="primary" onClick={save}>Save</button>
-        </div>
-      </div>
-    </div>
-  );
-}
+const NAV = [
+  ["home", "/", "Restaurants"],
+  ["genie", "/genie", "🧞 Ask Genie"],
+  ["orders", "/orders", "Orders"],
+];
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(Boolean(auth.token));
   const [cart, setCart] = useState(null);
   const [ordersKey, setOrdersKey] = useState(0);
-  const [editing, setEditing] = useState(false);
+  const [route, setRoute] = useState(currentRoute());
+  const [justPlaced, setJustPlaced] = useState(null);
+
+  useEffect(() => {
+    const onHash = () => {
+      setRoute(currentRoute());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   useEffect(() => {
     if (!auth.token) return;
     api("/profile")
       .then((d) => setUser(d.user))
-      .catch(() => auth.clear())
+      .catch(() => auth.clear()) // token for a user that no longer exists, or expired
       .finally(() => setChecking(false));
   }, []);
 
+  const refreshCart = useCallback(() => api("/cart").then(setCart).catch(() => {}), []);
   useEffect(() => {
-    if (user) api("/cart").then(setCart).catch(() => {});
-  }, [user]);
+    if (user) refreshCart();
+  }, [user, refreshCart]);
+
+  function logout() {
+    auth.clear();
+    setUser(null);
+    setCart(null);
+    go("/");
+  }
 
   if (checking) return <div className="center muted">Loading…</div>;
   if (!user) return <Auth onAuthed={(token, u) => { auth.set(token); setUser(u); }} />;
 
+  const bump = () => setOrdersKey((k) => k + 1);
+  let page;
+  switch (route.page) {
+    case "r":
+      page = <Restaurant id={route.id} cart={cart} onCart={setCart} />;
+      break;
+    case "cart":
+      page = <CartPage user={user} cart={cart} onCart={setCart}
+                       onOrderPlaced={(id) => { setJustPlaced(id); bump(); go("/orders"); }} />;
+      break;
+    case "orders":
+      page = <Orders refreshKey={ordersKey} highlight={justPlaced} />;
+      break;
+    case "profile":
+      page = <Profile user={user} onSaved={setUser} onLogout={logout} />;
+      break;
+    case "genie":
+      page = null; // the chat stays mounted below, so the conversation survives switching tabs
+      break;
+    default:
+      page = <Browse user={user} />;
+  }
+
+  const count = cart?.item_count || 0;
   return (
-    <div className="app">
+    <div className={`app ${route.page === "genie" ? "full" : ""}`}>
       <header>
-        <div className="brand">🧞 Twiggy <span>Genie</span></div>
-        <button className="profile" onClick={() => setEditing(true)} title="Edit profile">
+        <button className="brand plain" onClick={() => go("/")}>🧞 Twiggy <span>Genie</span></button>
+        <nav>
+          {NAV.map(([key, path, label]) => (
+            <button key={key} className={`nav ${route.page === key ? "active" : ""}`} onClick={() => go(path)}>{label}</button>
+          ))}
+        </nav>
+        <button className={`cartbtn ${route.page === "cart" ? "active" : ""}`} onClick={() => go("/cart")}>
+          🛒 Cart{count ? <> <b>{count}</b> · {rupees(cart.total)}</> : ""}
+        </button>
+        <button className="profile" onClick={() => go("/profile")} title="Your profile">
           <strong>{user.name}</strong>
           <span className="muted small">
             {user.city} · {user.diet}
             {user.allergens?.length ? ` · no ${user.allergens.join(", ")}` : ""}
-            {user.budget ? ` · ₹${user.budget}` : ""}
           </span>
         </button>
-        <button className="link" onClick={() => { auth.clear(); setUser(null); setCart(null); }}>Log out</button>
       </header>
-      <div className="layout">
-        <Chat onCart={setCart} onOrderChange={() => setOrdersKey((k) => k + 1)} />
-        <CartPanel cart={cart} refreshKey={ordersKey} />
+      <div className="content">
+        {page}
+        <div className="layout" hidden={route.page !== "genie"}>
+          <Chat onCart={setCart} onOrderChange={bump} />
+          <CartPanel cart={cart} refreshKey={ordersKey} />
+        </div>
       </div>
-      {editing && <ProfileDialog user={user} onClose={() => setEditing(false)}
-                                 onSaved={(u) => { setUser(u); setEditing(false); }} />}
     </div>
   );
 }

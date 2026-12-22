@@ -58,11 +58,97 @@ button:disabled { opacity: 0.5; cursor: default; }
 .demo .secondary { width: 100%; }
 
 /* shell */
-.app { display: flex; flex-direction: column; height: 100vh; }
-header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--card); }
-header .profile { margin-left: auto; background: none; text-align: right; display: flex; flex-direction: column; padding: 4px 8px; }
+[hidden] { display: none !important; }
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+.app.full { height: 100vh; }
+header { display: flex; align-items: center; gap: 14px; padding: 10px 20px; border-bottom: 1px solid var(--line);
+         background: var(--card); position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+.plain { background: none; padding: 4px 0; }
+nav { display: flex; gap: 4px; }
+.nav { background: none; color: var(--ink); padding: 8px 12px; font-weight: 500; }
+.nav:hover { background: #f4f1ec; }
+.nav.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+.cartbtn { margin-left: auto; background: #f1eee9; color: var(--ink); font-weight: 600; }
+.cartbtn b { background: var(--brand); color: #fff; border-radius: 999px; padding: 0 7px; margin-left: 4px; }
+.cartbtn.active { outline: 2px solid var(--brand); }
+header .profile { background: none; text-align: right; display: flex; flex-direction: column; padding: 4px 8px; }
 header .profile:hover { background: #f4f1ec; }
+.content { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .layout { flex: 1; display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
+.ok { color: var(--ok); }
+
+/* pages */
+.page { width: min(1120px, 100%); margin: 0 auto; padding: 20px; }
+.page.narrow { width: min(720px, 100%); }
+.page h1 { font-size: 26px; letter-spacing: -0.02em; margin: 6px 0 12px; }
+.page h3 { margin: 22px 0 10px; }
+.hero { padding: 10px 0 6px; }
+.hero h1 { font-size: 30px; margin-bottom: 4px; }
+.searchbar { display: flex; gap: 8px; margin-top: 12px; }
+.searchbar select { flex: 0 0 150px; }
+.searchbar input { flex: 1; }
+.filters { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 6px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.filter-row input:not([type=checkbox]) { flex: 1; min-width: 200px; }
+label.check { flex-direction: row; align-items: center; gap: 6px; margin: 0; color: var(--ink); font-size: 14px; flex: 0 0 auto; }
+.empty { text-align: center; padding: 28px; }
+.empty .row { justify-content: center; }
+.banner { padding: 10px 14px; border-radius: 10px; margin: 10px 0; }
+.banner.warn { background: #fff3bf; color: #7a5b00; }
+.back { padding-left: 0; margin-bottom: 6px; }
+
+/* restaurant cards */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.rcard { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+         padding: 0; overflow: hidden; display: flex; flex-direction: column; transition: transform .12s, box-shadow .12s; }
+.rcard:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.07); }
+.rcard.closed { opacity: .6; }
+.rcard-art { height: 92px; display: flex; align-items: flex-end; justify-content: space-between; padding: 10px 12px;
+             color: #fff; font-weight: 700; font-size: 15px; }
+.rcard-art em { font-style: normal; font-size: 12px; background: rgba(0,0,0,.45); padding: 2px 8px; border-radius: 999px; }
+/* one colour per cuisine (order of CUISINES in api.js) */
+.rcard-art.c0 { background: linear-gradient(135deg, #2b8a3e, #8ce99a); }  /* South Indian */
+.rcard-art.c1 { background: linear-gradient(135deg, #c2410c, #fdba74); }  /* North Indian */
+.rcard-art.c2 { background: linear-gradient(135deg, #c92a2a, #ff8787); }  /* Chinese */
+.rcard-art.c3 { background: linear-gradient(135deg, #b7791f, #ffd43b); }  /* Biryani */
+.rcard-art.c4 { background: linear-gradient(135deg, #d6336c, #faa2c1); }  /* Street Food */
+.rcard-art.c5 { background: linear-gradient(135deg, #0c8599, #66d9e8); }  /* Healthy */
+.rcard-art.c6 { background: linear-gradient(135deg, #1864ab, #74c0fc); }  /* Seafood */
+.rcard-art.c7 { background: linear-gradient(135deg, #862e9c, #da77f2); }  /* Desserts */
+.rcard-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.rcard-title { display: flex; justify-content: space-between; gap: 8px; }
+.rating { background: var(--ok); color: #fff; border-radius: 6px; padding: 0 6px; font-size: 12px; font-weight: 700; white-space: nowrap; height: fit-content; }
+.rcard-dishes { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* restaurant page */
+.rhead { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.rhead h1 { margin: 0 0 4px; }
+.rhead-stats { display: flex; gap: 18px; }
+.rhead-stats div { display: flex; flex-direction: column; align-items: center; }
+.dishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.dish { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; }
+.dish-info { display: flex; flex-direction: column; gap: 3px; }
+.dish.disabled { opacity: .7; background: #faf8f5; }
+.spice { display: inline-flex; gap: 2px; vertical-align: middle; }
+.spice i { width: 6px; height: 6px; border-radius: 50%; background: #e9e4dd; }
+.spice i.on { background: #e03131; }
+.link.inline { padding: 0; }
+.unsafe { margin-top: 22px; }
+.unsafe summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+.stepper { display: flex; align-items: center; border: 1px solid var(--brand); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+.stepper button { background: var(--brand-soft); color: var(--brand); padding: 6px 12px; border-radius: 0; font-weight: 700; }
+.stepper span { min-width: 30px; text-align: center; font-weight: 600; }
+.cartbar { position: sticky; bottom: 12px; margin-top: 18px; display: flex; justify-content: space-between; align-items: center;
+           background: var(--ink); color: #fff; padding: 10px 12px 10px 18px; border-radius: var(--radius); }
+
+/* cart page */
+.cart-rest { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.cart-line { display: grid; grid-template-columns: 1fr auto 80px; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.dialog .cart-line { grid-template-columns: 1fr 80px; }
+.amount { text-align: right; }
+.confirm-big { background: #fff3bf; padding: 10px; border-radius: 10px; margin: 8px 0; }
+.order.highlight { outline: 2px solid var(--ok); }
+.order-detail { margin-top: 6px; }
 
 /* chat */
 .chat { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
@@ -96,9 +182,14 @@ header .profile:hover { background: #f4f1ec; }
 .cart { list-style: none; padding: 0; margin: 0; }
 .cart li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
 .total { display: flex; justify-content: space-between; padding-top: 10px; font-size: 16px; }
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; border: 1.5px solid var(--ok); }
+/* the familiar Indian food mark: square outline with a filled dot */
+.dot { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 2px; border: 1.5px solid var(--ok);
+       vertical-align: -1px; }
+.dot::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
 .dot.nonveg { border-color: var(--err); }
+.dot.nonveg::after { background: var(--err); }
 .dot.egg { border-color: var(--warn); }
+.dot.egg::after { background: var(--warn); }
 
 .order { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 14px; }
 .order-head { display: flex; justify-content: space-between; gap: 8px; }
@@ -114,6 +205,9 @@ header .profile:hover { background: #f4f1ec; }
 .dialog h3 { margin-top: 0; }
 
 @media (max-width: 860px) {
+  header .profile span { display: none; }
+  .searchbar { flex-direction: column; }
+  .searchbar select { flex: auto; }
   .layout { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
   .side { max-height: 40vh; border-top: 1px solid var(--line); }
   .chat { border-right: 0; }

@@ -175,6 +175,7 @@ class OrderOut(BaseModel):
     order_id: str
     status: str = Field(description="PLACED | ACCEPTED | PREPARING | OUT_FOR_DELIVERY | DELIVERED | CANCELLED")
     restaurant_id: str
+    restaurant_name: str | None = None
     items: list[OrderItemOut]
     total: int
     eta_minutes: int

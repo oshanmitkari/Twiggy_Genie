@@ -64,3 +64,12 @@ export const DIETS = ["veg", "jain", "eggetarian", "nonveg"];
 export const ALLERGENS = ["peanut", "shellfish", "dairy", "gluten", "soy", "tree_nut", "egg"];
 export const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 export const rupees = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+export const CUISINES = ["South Indian", "North Indian", "Chinese", "Biryani", "Street Food", "Healthy", "Seafood", "Desserts"];
+export const ALLERGEN_LABEL = (a) => a.replace("_", " ");
+
+// Tiny hash router: #/ (restaurants), #/r/R001, #/cart, #/orders, #/genie, #/profile
+export function currentRoute() {
+  const parts = (location.hash.replace(/^#\/?/, "") || "").split("/").filter(Boolean);
+  return { page: parts[0] || "home", id: parts[1] || null };
+}
+export const go = (path) => { location.hash = path; };

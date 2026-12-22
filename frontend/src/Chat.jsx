@@ -129,7 +129,7 @@ export default function Chat({ onCart, onOrderChange }) {
               </div>
             )}
             {m.error && <div className="error">{m.error}</div>}
-            {m.meta && (
+            {m.meta?.latency_s != null && (
               <div className="meta">
                 {m.meta.tool_calls} tools · {m.meta.latency_s}s
               </div>

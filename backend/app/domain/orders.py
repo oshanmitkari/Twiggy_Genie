@@ -49,6 +49,7 @@ def order_out(order: Order) -> dict:
         timeline.append({"status": "CANCELLED", "at": iso(order.cancelled_at)})
     return {
         "order_id": order.id, "status": status, "restaurant_id": order.restaurant_id,
+        "restaurant_name": order.restaurant.name if order.restaurant else None,
         "items": [{"dish_id": i.dish_id, "name": i.name, "price": i.price, "quantity": i.quantity,
                    "line_total": i.price * i.quantity} for i in order.items],
         "total": order.subtotal, "eta_minutes": order.eta_minutes,
