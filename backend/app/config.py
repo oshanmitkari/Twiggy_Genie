@@ -13,9 +13,21 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-insecure-secret-change-me"
     jwt_expire_minutes: int = 60 * 24
     database_url: str = f"sqlite:///{(REPO_ROOT / 'backend' / 'twiggy.db').as_posix()}"
+    llm_provider: str = "gemini"  # gemini | openai (any OpenAI-compatible API: Groq, OpenRouter, ...)
     llm_api_key: str = ""
-    llm_model: str = "gemini-2.5-flash"
+    llm_model: str = "gemini-flash-latest"
+    llm_base_url: str = "https://api.groq.com/openai/v1"  # only for llm_provider=openai
+    # USD per 1M tokens, for the cost column in evals (0 = free tier)
+    llm_price_in_per_mtok: float = 0.0
+    llm_price_out_per_mtok: float = 0.0
+    # Where the Genie agent reaches the MCP server (itself by default)
+    mcp_url: str = ""
+    port: int = 8000
     sim_speed: float = 1.0
+
+    @property
+    def agent_mcp_url(self) -> str:
+        return self.mcp_url or f"http://127.0.0.1:{self.port}/mcp"
 
 
 settings = Settings()

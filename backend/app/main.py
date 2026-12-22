@@ -9,7 +9,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .api import auth, cart, eval_token, orders, profile, restaurants
+from .api import auth, cart, chat, eval_token, orders, profile, restaurants
 from .db import SessionLocal, init_db
 from .domain.errors import DomainError
 from .mcp_server import build_mcp_asgi, mcp
@@ -51,6 +51,7 @@ api.include_router(eval_token.router)
 api.include_router(restaurants.router)
 api.include_router(cart.router)
 api.include_router(orders.router)
+api.include_router(chat.router)
 api_app.include_router(api)
 
 _mcp_asgi = build_mcp_asgi()
