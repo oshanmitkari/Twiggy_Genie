@@ -60,7 +60,10 @@ export default function Chat({ onCart, onOrderChange }) {
   const convId = useRef(null);
   const bottom = useRef(null);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [messages]);
+  useEffect(() => {
+    // braces matter: an effect may only return a cleanup function, and scrollIntoView now returns a Promise
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   function patchLast(fn) {
     setMessages((m) => [...m.slice(0, -1), fn(m[m.length - 1])]);

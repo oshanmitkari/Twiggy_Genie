@@ -9,8 +9,10 @@ from pathlib import Path
 import pytest
 
 # Point the app at a throwaway DB *before* importing it.
+# Set TEST_DATABASE_URL (e.g. a throwaway Postgres) to run the whole suite against another database;
+# its tables are dropped and recreated first.
 _tmpdir = tempfile.mkdtemp(prefix="twiggy-test-")
-os.environ["DATABASE_URL"] = f"sqlite:///{_tmpdir}/test.db"
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_tmpdir}/test.db"
 os.environ["JWT_SECRET"] = "test-secret-at-least-32-bytes-long-xx"
 os.environ["SIM_SPEED"] = "1"  # tests assume real-time order stages, whatever .env says
 
@@ -18,6 +20,12 @@ import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import app  # noqa: E402
+
+if os.environ.get("TEST_DATABASE_URL"):
+    from app.db import Base, engine, init_db  # noqa: E402
+
+    init_db()
+    Base.metadata.drop_all(engine)
 
 
 @pytest.fixture(scope="session")

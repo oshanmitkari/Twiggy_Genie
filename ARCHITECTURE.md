@@ -18,7 +18,7 @@
               diet · eta · sanitize · catalog · cart · confirmations · orders
                                │
                                ▼
-              SQLAlchemy models → SQLite (Postgres-ready)
+              SQLAlchemy models → Postgres (production) / SQLite (local, tests)
 ```
 
 **One process, one port.** `app.main:app` is a tiny ASGI dispatcher: `/mcp` goes to the MCP app, everything else to
@@ -125,7 +125,7 @@ blocked.
 
 | Decision | Alternative | Why this way |
 |---|---|---|
-| SQLite, auto-seeded on start | Managed Postgres | Zero setup and the grader's runs start from a known catalogue; the schema is plain SQLAlchemy, so `DATABASE_URL` can point at Postgres |
+| Postgres in production, SQLite locally | One database everywhere | Zero setup for local runs and tests; production needs data that survives restarts (the free web disk is wiped). Same SQLAlchemy schema; the full test suite also passes on Postgres |
 | Stateless MCP (`stateless_http=True`) | Stateful sessions | Each request carries its own bearer token; works behind load balancers and restarts with no session store |
 | Agent calls MCP over HTTP (loopback) | Agent calls domain functions directly | Slightly slower, but proves the MCP server end-to-end and keeps one enforcement path |
 | Hand-written tool loop | Agent framework | Every step is visible and testable; the confirmation gate sits exactly where tool calls are executed |
@@ -136,7 +136,8 @@ blocked.
 
 ## 7. Limits and known gaps
 
-- In-memory conversations and an ephemeral SQLite disk on the free Render plan: users/orders reset on redeploy.
+- Conversations are in memory: a restart loses chat history (accounts, carts and orders are in Postgres and survive).
+- Render's free Postgres expires after 30 days.
 - The yes-detector is a whitelist: safe by default (unusual phrasings are treated as "not yet" and Genie asks again),
   occasionally one extra confirmation round.
 - The dataset can't satisfy some intents (no biryani in Delhi or Pune, no "Spice House 7"); Genie says so and

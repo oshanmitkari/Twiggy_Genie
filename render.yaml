@@ -1,5 +1,13 @@
-# Render Blueprint: one Docker web service for /api, /mcp and the Genie web app.
+# Render Blueprint: one Docker web service for /api, /mcp and the Genie web app, plus a Postgres database
+# so accounts and orders survive restarts (the free web service's own disk is wiped on every restart).
 # Deploy: Render dashboard -> New -> Blueprint -> pick this repo, then fill in LLM_API_KEY when asked.
+databases:
+  - name: twiggy-db
+    plan: free                       # Render's free Postgres expires after 30 days; upgrade or switch to Neon after that
+    region: singapore
+    databaseName: twiggy
+    user: twiggy
+
 services:
   - type: web
     name: twiggy-genie
@@ -11,6 +19,10 @@ services:
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: twiggy-db
+          property: connectionString # internal URL; the app switches to the psycopg driver itself
       - key: JWT_SECRET
         generateValue: true          # random secret created by Render
       - key: LLM_API_KEY
