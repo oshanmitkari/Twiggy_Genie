@@ -152,3 +152,39 @@ def test_carts_are_isolated(client, eval_user):
     _, b = eval_user(diet="veg", allergens=[], city="Bengaluru")
     client.post("/api/cart/items", headers=a, json={"dish_id": "D0001"})
     assert client.get("/api/cart", headers=b).json()["items"] == []
+
+
+def test_simultaneous_place_with_same_confirmation_only_one_wins(eval_user, monkeypatch):
+    """Race: request B has already passed every read check when request A places the order.
+    Only the atomic UPDATE ... WHERE used_at IS NULL can stop B, and it must."""
+    from app.domain import cart as cart_d, confirmations as conf_d
+    from app.domain.errors import DomainError
+    from app.models import User
+    from app.security import decode_token
+
+    data, _ = eval_user(diet="veg", allergens=[], city="Bengaluru")
+    user_id = decode_token(data["token"])
+    with SessionLocal() as db:
+        cart_d.add_to_cart(db, db.get(User, user_id), "D0001")
+        conf_id = conf_d.preview_order(db, db.get(User, user_id))["confirmation_id"]
+
+    a, b = SessionLocal(), SessionLocal()
+    try:
+        user_b = b.get(User, user_id)
+        conf_b = b.get(Confirmation, conf_id)                 # B reads: unused, unexpired
+        cart_b = cart_d.get_cart(b, user_b)                    # B has read the cart before A commits
+        assert conf_d.cart_hash(cart_b) == conf_b.cart_hash and conf_b.used_at is None
+
+        placed = conf_d.place_order(a, a.get(User, user_id), conf_id)   # A wins
+        assert placed["status"] == "PLACED"
+
+        # B continues with the cart it read before A committed (what a real interleaving looks like)
+        monkeypatch.setattr(conf_d, "get_cart", lambda db, user: cart_b)
+        with pytest.raises(DomainError) as exc:
+            conf_d.place_order(b, user_b, conf_id)
+        assert exc.value.code == "confirmation_used"
+    finally:
+        a.close()
+        b.close()
+    with SessionLocal() as db:
+        assert db.query(Order).filter(Order.confirmation_id == conf_id).count() == 1
