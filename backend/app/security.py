@@ -55,3 +55,12 @@ def current_user(
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid_token", headers={"WWW-Authenticate": "Bearer"})
     return user
+
+
+def optional_user(
+    creds: HTTPAuthorizationCredentials | None = Depends(_bearer), db: Session = Depends(get_db)
+) -> User | None:
+    """For browse endpoints: personalise if a valid token is sent, else anonymous. A bad token is still a 401."""
+    if creds is None:
+        return None
+    return current_user(creds, db)

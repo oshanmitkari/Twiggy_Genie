@@ -1,11 +1,13 @@
-"""FastAPI app: REST API under /api (MCP will be mounted at /mcp in M3)."""
+"""FastAPI app: REST API under /api (MCP is mounted at /mcp in M3)."""
 from contextlib import asynccontextmanager
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from .api import auth, eval_token, profile
+from .api import auth, cart, eval_token, orders, profile, restaurants
 from .db import SessionLocal, init_db
+from .domain.errors import DomainError
 from .models import Restaurant
 
 
@@ -23,6 +25,11 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Twiggy Commerce API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+
+@app.exception_handler(DomainError)
+async def domain_error_handler(request: Request, exc: DomainError):
+    return JSONResponse(status_code=exc.status, content=exc.to_dict())
+
 api = APIRouter(prefix="/api")
 
 
@@ -35,4 +42,7 @@ def health():
 api.include_router(auth.router)
 api.include_router(profile.router)
 api.include_router(eval_token.router)
+api.include_router(restaurants.router)
+api.include_router(cart.router)
+api.include_router(orders.router)
 app.include_router(api)
