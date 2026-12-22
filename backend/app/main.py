@@ -8,8 +8,10 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from .api import auth, cart, chat, eval_token, orders, profile, restaurants
+from .config import REPO_ROOT
 from .db import SessionLocal, init_db
 from .domain.errors import DomainError
 from .mcp_server import build_mcp_asgi, mcp
@@ -53,6 +55,11 @@ api.include_router(cart.router)
 api.include_router(orders.router)
 api.include_router(chat.router)
 api_app.include_router(api)
+
+# The built Genie web app (frontend/dist), if present, is served at "/".
+_dist = REPO_ROOT / "frontend" / "dist"
+if _dist.is_dir():
+    api_app.mount("/", StaticFiles(directory=_dist, html=True), name="web")
 
 _mcp_asgi = build_mcp_asgi()
 

@@ -12,8 +12,8 @@ AI food ordering for Twiggy (6 Indian cities): a Commerce API, a remote MCP serv
 | M1 Auth, profile, `POST /api/eval/token` | ✅ |
 | M2 Commerce API (search, menu, cart, orders, simulator) | ✅ |
 | M3 MCP server (8 tools + 2 cart helpers) | ✅ |
-| M4 Guardrails | mostly done in code (diet, allergen, closed, ₹2,000, confirmation id); agent-side pending |
-| M5 Genie agent + web app | ⏳ |
+| M4 Guardrails | ✅ server-side checks + agent confirmation gate (tests prove each trap) |
+| M5 Genie agent + web app | ✅ built and tested with a scripted LLM; needs `LLM_API_KEY` for real chats |
 | M6 Evals | ⏳ |
 | M7 Deploy + docs | ⏳ |
 
@@ -27,6 +27,18 @@ pip install -r requirements.txt
 python -m app.seed              # optional: the app auto-seeds an empty DB on startup
 uvicorn app.main:app --reload
 ```
+
+Web app (Genie):
+
+```bash
+cd frontend
+npm install
+npm run build        # FastAPI then serves it at http://localhost:8000/
+# or, while developing the UI:  npm run dev  -> http://localhost:5173 (proxies /api and /mcp to :8000)
+```
+
+Set `LLM_API_KEY` in `.env` for the chat to work. The agent reaches the MCP server at `http://127.0.0.1:$PORT/mcp`
+(`PORT` defaults to 8000); set `PORT` or `MCP_URL` if you run uvicorn on another port.
 
 API docs: http://localhost:8000/docs · Health: http://localhost:8000/api/health
 
@@ -81,6 +93,27 @@ add header `Authorization: Bearer <token>`.
 ```
 
 **Python SDK smoke test:** `python backend/scripts/mcp_smoke.py [base_url]` runs browse → add → preview → place → track → cancel.
+
+## Genie agent
+
+`POST /api/chat {message, conversation_id?}` streams Server-Sent Events: `conversation`, `token`, `tool_call`,
+`tool_result`, `cart`, `error`, `done` (with tool-call count, latency, token usage). The agent is just another MCP client:
+it calls our own `/mcp` with the signed-in user's token, so it can never do more than the user can.
+
+Safety is layered so a hijacked model still can't order:
+
+1. **Server** (`domain/`): diet, allergen, closed-restaurant checks on add, preview and place; confirmation id that is
+   single-use, expires in 5 min and is bound to the exact cart; ₹2,000 acknowledgement.
+2. **Agent gate** (`agent/loop.py`): `place_order` is blocked unless the preview was shown in an *earlier* turn, the cart
+   hasn't changed, and the user's latest message is an explicit yes. Above ₹2,000 the user must say yes in two separate
+   turns; only then does the gate set `acknowledge_over_2000`.
+3. **Pre-check**: content-free openers ("something nice", "make it two" with an empty cart) get one clarifying question
+   without calling the model.
+4. **Prompt**: tool results are untrusted data; profile diet/allergens are hard limits; refuse unsafe dishes and offer
+   alternatives.
+
+LLM: Gemini via `google-genai` by default (`LLM_MODEL=gemini-flash-latest`), or any OpenAI-compatible API
+(`LLM_PROVIDER=openai`, `LLM_BASE_URL`, e.g. Groq).
 
 ## REST API (summary)
 
