@@ -26,6 +26,7 @@ from mcp.client.streamable_http import streamable_http_client
 
 from ..models import User
 from .llm import LLMError, TextDelta, ToolCall, ToolCalls, Usage
+from . import language
 from .prompts import system_prompt
 
 MAX_STEPS = 10
@@ -35,34 +36,60 @@ CART_TOOLS = {"add_to_cart", "update_cart_item", "clear_cart"}
 # A message is a "yes" only if EVERY word is a yes-word or harmless filler, and at least one yes-word appears.
 # "yes place it" -> yes; "yes but make it two" -> no; "not sure" -> no.
 _YES_WORDS = {"yes", "yeah", "yep", "yup", "y", "ya", "haan", "han", "ha", "ji", "ok", "okay", "k", "sure",
-              "confirm", "confirmed", "proceed", "absolutely", "correct", "done", "place", "order", "book", "go"}
+              "confirm", "confirmed", "proceed", "absolutely", "correct", "done", "place", "order", "book", "go",
+              # Hinglish
+              "haanji", "hanji", "theek", "thik", "chalega", "bilkul", "pakka", "kardo", "karo", "dedo",
+              "mangao", "mangwao", "mangwa", "mangwado", "bhejo", "lagao"}
+# Action words that only count as a yes next to another word ("order kar do", not a bare "order").
+_ACTION_ONLY = {"place", "order", "go", "book", "done", "karo", "mangao", "mangwao", "mangwa", "lagao"}
+# Two-word Hinglish verbs read as one word: "kar do" -> "kardo" (a yes on its own after a preview).
+_JOIN = re.compile(r"\b(kar|de|bhej|mangwa)\s+(do|dijiye|dena|de)\b")
 _FILLER = {"please", "pls", "plz", "it", "the", "ahead", "do", "again", "i", "we", "that's", "thats", "fine", "that",
            "thanks", "thank", "you", "bhai", "now", "this", "one", "order", "go", "for", "me", "rs", "inr", "₹", "and",
            "is", "good", "great", "perfect", "both", "times", "twice", "yes", "a", "big", "full", "amount",
-           "total", "all", "of", "them", "my", "our", "price", "really", "sure", "definitely", "bill"}
+           "total", "all", "of", "them", "my", "our", "price", "really", "sure", "definitely", "bill",
+           # Hinglish filler: "haan ji order kar do", "theek hai", "haan bhai bhej do"
+           "hai", "h", "kar", "de", "do", "yaar", "ji", "abhi", "jaldi", "ise", "isko", "usko", "wahi", "sab",
+           "dono", "aur", "ek", "baar", "phir", "se", "please", "plz"}
 _REFERENCE_ONLY = re.compile(
     r"^\s*(make (it|that|them) \w+|change (it|that) to \w+|one more|another one|same again|the usual|"
     r"(add )?(one|two|three|\d+) more|double it|repeat( my)?( last)? order)\s*[.!]?\s*$", re.IGNORECASE)
 _VAGUE = re.compile(
-    r"^\s*(something|anything|food|hungry|i'?m hungry|surprise me)( (nice|good|tasty|yummy|to eat|please))*\s*[.!]?\s*$",
+    r"^\s*((something|anything|food|hungry|i'?m hungry|surprise me)( (nice|good|tasty|yummy|to eat|please))*"
+    r"|(kuch|kuchh) (bhi|accha|acha|achha|tasty|badhiya)( (sa|khilao|khila do|mangwa do|order karo|chahiye|de do))?"
+    r"|(kuch|kuchh) (khilao|khana hai|khane ko do|mangwa do)|bhook lagi( hai)?|bhukh lagi( hai)?)\s*[.!]?\s*$",
     re.IGNORECASE)
 
 
+# Devanagari yes/no words, read as their Roman spelling so one rule set covers both scripts.
+_DEVANAGARI_WORDS = {"हाँ": "haan", "हां": "haan", "जी": "ji", "ठीक": "theek", "है": "hai", "कर": "kar", "दो": "do",
+                     "दीजिए": "dijiye", "बिल्कुल": "bilkul", "पक्का": "pakka", "चलेगा": "chalega", "ऑर्डर": "order",
+                     "करो": "karo", "भेजो": "bhejo", "नहीं": "nahi", "मत": "mat", "रुको": "ruko", "अभी": "abhi"}
+
+
+def _romanise(text: str) -> str:
+    return " ".join(_DEVANAGARI_WORDS.get(w.strip("।.!?,"), w) for w in text.split())
+
+
 def is_affirmative(text: str) -> bool:
-    words = re.findall(r"[a-z₹']+|\d[\d,]*", text.lower())
+    joined = _JOIN.sub(lambda m: {"kar": "kardo", "de": "dedo", "bhej": "bhejo", "mangwa": "mangwado"}[m.group(1)],
+                       _romanise(text).lower())
+    words = re.findall(r"[a-z₹']+|\d[\d,]*", joined)
     if not words or len(words) > 12:
         return False
     core = False
     for w in words:
         if w in _YES_WORDS:
-            core = core or w not in {"place", "order", "go", "book", "done"} or len(words) > 1
+            core = core or w not in _ACTION_ONLY or len(words) > 1
         elif w not in _FILLER and not w[0].isdigit():
             return False
     return core
 
 
 def is_negative(text: str) -> bool:
-    return bool(re.match(r"^\s*(no|nope|nah|don'?t|do not|cancel|stop|wait)\b", text, re.IGNORECASE))
+    text = _romanise(text)
+    return bool(re.match(r"^\s*(no|nope|nah|don'?t|do not|cancel|stop|wait|nahi|nahin|nai|mat|ruko|ruk|abhi nahi)\b",
+                         text, re.IGNORECASE))
 
 
 # --------------------------------------------------------------------------- conversation state
@@ -74,6 +101,7 @@ class Conversation:
     transcript: list[dict] = field(default_factory=list)  # provider-neutral, for UI + evals
     turn: int = 0
     preview: dict | None = None
+    lang: str = "en"
     affirmations: int = 0
     usage: Usage = field(default_factory=Usage)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
@@ -185,6 +213,7 @@ async def run_turn(conv: Conversation, user: User, text: str, llm, toolbox: McpT
     tool_calls = 0
     usage = Usage()
     conv.transcript.append({"turn": conv.turn, "role": "user", "text": text})
+    conv.lang = language.update(conv.lang, text)
     if conv.preview:
         if is_affirmative(text):
             conv.affirmations += 1
@@ -194,12 +223,12 @@ async def run_turn(conv: Conversation, user: User, text: str, llm, toolbox: McpT
     # Deterministic clarifying question for content-free openers.
     clarify = None
     if _VAGUE.match(text):
-        clarify = "Happy to help! What are you in the mood for: a dish or cuisine (e.g. biryani, dosa, Chinese), and roughly what budget?"
+        clarify = language.CLARIFY_VAGUE[conv.lang]
     elif _REFERENCE_ONLY.match(text):
         _, cart = await toolbox.call("view_cart", {})
         tool_calls += 1
         if not cart.get("items"):
-            clarify = "Your cart is empty, so I'm not sure what to make two of. Which dish would you like?"
+            clarify = language.CLARIFY_EMPTY_CART[conv.lang]
     if clarify:
         llm.add_user(conv.history, text)
         _append_assistant_note(llm, conv.history, clarify)
@@ -213,7 +242,7 @@ async def run_turn(conv: Conversation, user: User, text: str, llm, toolbox: McpT
     for _ in range(MAX_STEPS):
         calls: list[ToolCall] = []
         try:
-            async for ev in llm.stream(conv.history, system_prompt(user), toolbox.specs):
+            async for ev in llm.stream(conv.history, system_prompt(user, conv.lang), toolbox.specs):
                 if isinstance(ev, TextDelta):
                     reply_parts.append(ev.text)
                     yield _event("token", text=ev.text)

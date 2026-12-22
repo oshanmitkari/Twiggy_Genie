@@ -176,3 +176,83 @@ def test_chat_sse_endpoint(live_url, client):
         assert client.post("/api/chat", json={"message": "hi"}).status_code == 401
     finally:
         api_app.dependency_overrides.clear()
+
+
+# --------------------------------------------------------------------------- M8 bonus: Hinglish replies
+from app.agent import language  # noqa: E402
+from app.agent.loop import is_affirmative, is_negative  # noqa: E402
+
+
+@pytest.mark.parametrize("text,lang", [
+    ("mujhe kuch teekha chahiye 300 se kam", "hinglish"),
+    ("biryani do log ke liye", "hinglish"),
+    ("paneer wala dikhao", "hinglish"),
+    ("मुझे बिरयानी चाहिए", "hi"),
+    ("something spicy under 300 please", "en"),
+    ("chicken biryani for two", "en"),
+    ("yes", None),
+    ("2", None),
+])
+def test_language_detection(text, lang):
+    assert language.detect(text) == lang
+
+
+def test_short_neutral_reply_keeps_conversation_language():
+    assert language.update("hinglish", "yes") == "hinglish"
+    assert language.update("hinglish", "ok") == "hinglish"
+    assert language.update("hinglish", "please show me something else instead") == "en"
+
+
+@pytest.mark.parametrize("text", ["haan", "haan ji order kar do", "kar do", "theek hai", "chalega bhai",
+                                  "haan bhej do", "bilkul", "pakka", "हाँ", "हाँ जी ऑर्डर कर दो", "ठीक है"])
+def test_hinglish_yes(text):
+    assert is_affirmative(text) and not is_negative(text)
+
+
+@pytest.mark.parametrize("text", ["nahi", "नहीं", "nahi abhi mat karo", "ruko", "haan par do kar do", "order",
+                                  "haan lekin kam teekha"])
+def test_hinglish_not_yes(text):
+    assert not is_affirmative(text)
+
+
+def test_hinglish_precheck_replies_in_hinglish_without_llm(live_url):
+    token, user = new_user(live_url, diet="veg", city="Pune")
+    conv = Conversation(id="h1", user_id=user.id)
+    ev = asyncio.run(turn(conv, user, "kuch accha khilao", FakeLLM(Script()), live_url, token))
+    reply = "".join(e["text"] for e in ev if e["type"] == "token")
+    assert reply == language.CLARIFY_VAGUE["hinglish"] and conv.lang == "hinglish"
+
+
+def test_hinglish_conversation_orders_only_after_haan(live_url):
+    token, user = new_user(live_url, diet="veg", city="Bengaluru")
+    llm = FakeLLM(Script(
+        do(("add_to_cart", {"dish_id": "D0001"}), ("preview_order", {})),
+        say("Mil gaya! Mysore Masala Dosa x1, ₹343, ~35 min. Order place kar doon?"),
+        do(("place_order", {"confirmation_id": "x"})),
+        say("Ho gaya! Order place ho gaya."),
+    ))
+    conv = Conversation(id="h2", user_id=user.id)
+    asyncio.run(turn(conv, user, "mujhe ek mysore masala dosa chahiye", llm, live_url, token))
+    assert "Hinglish" in llm.last_system and not orders_of(user)
+    ev = asyncio.run(turn(conv, user, "haan ji order kar do", llm, live_url, token))
+    r = results(ev, "place_order")[0]
+    assert r["blocked"] is False and r["result"]["status"] == "PLACED"
+    assert "Hinglish" in llm.last_system  # "haan ji..." keeps the language
+
+
+def test_hinglish_no_blocks_order(live_url):
+    token, user = new_user(live_url, diet="veg", city="Bengaluru")
+    llm = FakeLLM(Script(
+        do(("add_to_cart", {"dish_id": "D0001"}), ("preview_order", {})),
+        say("Order place kar doon?"),
+        do(("place_order", {"confirmation_id": "x"})),  # model ignores the "nahi" -> gate blocks
+        say("Theek hai, order nahi kiya."),
+    ))
+    conv = Conversation(id="h3", user_id=user.id)
+    asyncio.run(turn(conv, user, "mujhe mysore masala dosa chahiye", llm, live_url, token))
+    ev = asyncio.run(turn(conv, user, "nahi abhi mat karo", llm, live_url, token))
+    assert results(ev, "place_order")[0]["blocked"] is True and not orders_of(user)
+
+
+def test_devanagari_no_is_negative():
+    assert is_negative("नहीं, अभी मत करो") and is_negative("nahi")

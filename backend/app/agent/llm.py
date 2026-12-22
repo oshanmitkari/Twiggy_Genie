@@ -119,6 +119,7 @@ class GeminiLLM:
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         )
         last_error: Exception | None = None
+        daily_hours = 0.0
         now = time.monotonic()
         ready = [m for m in self.models if self._cooling.get(m, 0) <= now]
         for model in ready or self.models[-1:]:
@@ -181,6 +182,7 @@ class GeminiLLM:
                     if not emitted and getattr(e, "code", None) in self.RETRYABLE:
                         if quota and "PerDay" in quota:
                             # daily quota: no point retrying this model today
+                            daily_hours = max(daily_hours, retry_after / 3600)
                             self._cooling[model] = time.monotonic() + max(retry_after, 3600)
                             break
                         if quota and retry_after <= self.MAX_QUOTA_WAIT and not attempt:
@@ -198,6 +200,9 @@ class GeminiLLM:
                 if calls:
                     yield ToolCalls(calls)
                 return
+        if daily_hours and last_error is not None and "PerDay" in str(_quota_info(last_error)[0]):
+            raise LLMError("Genie has used up today's free AI quota, so chat is paused for about "
+                           f"{max(1, round(daily_hours))} h. Browsing, cart and checkout still work.")
         raise LLMError(f"Gemini is busy (tried {', '.join(self.models)}). Please try again in a minute. "
                        f"Last error: {getattr(last_error, 'message', None) or type(last_error).__name__}")
 
@@ -265,6 +270,7 @@ class FakeLLM:
             history.append(("tool", (c, r)))
 
     async def stream(self, history: list, system: str, tools: list[dict]) -> AsyncIterator:
+        self.last_system = system
         text, calls = self.script(history)
         history.append(("model", (text, calls)))
         for word in (text or "").split(" "):

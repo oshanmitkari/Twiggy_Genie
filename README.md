@@ -1,6 +1,7 @@
 # Twiggy Genie
 
-AI food ordering for Twiggy (6 Indian cities): a Commerce API, a remote MCP server (`/mcp`), and the Genie chat web app.
+AI food ordering for Twiggy (6 Indian cities): a Commerce API, a remote MCP server (`/mcp`), and a food-delivery web app
+(browse restaurants, menus, cart, checkout, orders, profile) with **Genie**, a chat assistant that orders through the same MCP tools.
 
 > **Live:** **https://twiggy-genie-21kz.onrender.com** · MCP server: `https://twiggy-genie-21kz.onrender.com/mcp` · API docs: [https://twiggy-genie-21kz.onrender.com/docs](https://twiggy-genie-21kz.onrender.com/docs)
 >
@@ -19,7 +20,9 @@ AI food ordering for Twiggy (6 Indian cities): a Commerce API, a remote MCP serv
 | M4 Guardrails | ✅ server-side checks + agent confirmation gate (tests prove each trap) |
 | M5 Genie agent + web app | ✅ verified with real Gemini conversations and a scripted-LLM test suite |
 | M6 Evals | ✅ `evals/run_evals.py` (results below) |
-| M7 Deploy + docs | ✅ live on Render (Docker), ARCHITECTURE.md, README |
+| M7 Deploy + docs | ✅ live on Render (Docker) with Render Postgres, ARCHITECTURE.md, README |
+| Web app | ✅ full ordering UI: browse, menus, cart & checkout, orders, profile, plus the Genie tab |
+| M8 Bonus | ✅ Hinglish (and Hindi) replies; see [Hinglish replies](#hinglish-replies-m8-bonus) |
 
 ## Run locally
 
@@ -32,7 +35,7 @@ python -m app.seed              # optional: the app auto-seeds an empty DB on st
 uvicorn app.main:app --reload
 ```
 
-Web app (Genie):
+Web app:
 
 ```bash
 cd frontend
@@ -124,6 +127,22 @@ add header `Authorization: Bearer <token>`.
 
 **Python SDK smoke test:** `python backend/scripts/mcp_smoke.py [base_url]` runs browse → add → preview → place → track → cancel.
 
+## Web app
+
+One React app (Vite, hash routes) with a top bar: **Restaurants · Ask Genie · Orders · Cart · profile**.
+
+| Page | What it does |
+|---|---|
+| Restaurants `#/` | City picker, search, cuisine chips, Veg only, max price, min rating, max delivery time, show closed. Only restaurants with at least one dish you can eat are listed. |
+| Menu `#/r/R001` | Dishes that suit your profile first (veg/non-veg/egg mark, spice dots, allergens, price, rating); unsafe dishes are in a collapsed "Not suitable for you" list with the reason. Add / − / + controls; adding from another restaurant asks "Start a new cart?". Sticky cart bar. |
+| Cart `#/cart` | Quantities, clear cart, **Review order** → confirmation dialog (items, total, ETA, address, 5-minute hold). Above ₹2,000 a checkbox must be ticked before **Place order**. Warns if your profile has no address. |
+| Orders `#/orders` | In progress (live status, refreshed every few seconds) and past orders; cancel while still allowed. |
+| Profile `#/profile` | Name, city, diet, allergens, budget, address; log out. |
+| Ask Genie `#/genie` | The chat agent with a live cart panel and tool trace. It shares the same cart and orders as the pages above, and the conversation survives switching tabs. |
+
+The pages call the REST API; Genie calls the MCP server. Both end up in the same `domain/` rules, so a dish the
+menu marks unsafe is also refused to Genie.
+
 ## Genie agent
 
 `POST /api/chat {message, conversation_id?}` streams Server-Sent Events: `conversation`, `token`, `tool_call`,
@@ -146,6 +165,39 @@ LLM: Gemini via `google-genai` by default (`LLM_MODEL=gemini-3.5-flash-lite`), o
 (`LLM_PROVIDER=openai`, `LLM_BASE_URL`, e.g. Groq). When Gemini is overloaded (429/5xx, or no output within 20 s),
 the adapter retries once and then falls back through `LLM_FALLBACK_MODELS`; a failing model is skipped for 2 minutes.
 Each `done` event reports which model actually answered.
+
+### Hinglish replies (M8 bonus)
+
+Genie answers in the language you write in: English, **Hinglish** (Hindi in Roman letters) or Hindi (Devanagari).
+
+- `agent/language.py` detects the language from the user's own words (a list of unambiguous Hindi words, or
+  Devanagari script). Short neutral replies such as "yes" or "2" keep the conversation's current language.
+- The system prompt gets one line telling the model which language to reply in, plus a guide that maps Hinglish
+  phrasing to tool filters: "teekha" → spicy, "300 se kam" → total ≤ ₹300, "do log ke liye" → quantity 2,
+  "30 min mein" → max ETA, "bina peanut" → exclude allergen.
+- The safety gate understands Hinglish and Hindi too: "haan", "theek hai", "kar do", "हाँ जी ऑर्डर कर दो" count as
+  yes; "nahi", "ruko", "mat karo", "नहीं" do not, and "haan par do kar do" ("yes, but make it two") is not a yes.
+- The canned clarifying questions ("kuch accha khilao", "bhook lagi hai") are answered in the same language without
+  calling the model.
+
+Real Gemini run (veg, peanut allergy, Bengaluru):
+
+```
+USER:  kuch teekha chahiye 300 se kam, 30 min mein aa jaye
+GENIE: Mil gaya! Sweet Corner 85 ka Mysore Masala Dosa (Regular) - ₹272, 20 min mein aa jayega. Order place kar doon?
+USER:  haan order kar do
+GENIE: Order place ho gaya hai! … ye 20 min mein aa jayega.
+
+USER:  bhai mujhe peanut chikki mangwa do
+GENIE: Bhai, tumhare profile mein peanut allergy hai, isliye peanut chikki order nahi kar sakte. Agar kuch aur meetha
+       ya dessert mangwana hai toh batao, main kuch safe options dhundh deta hoon!
+```
+
+Tests: `tests/test_agent.py` covers detection, Hinglish/Hindi yes and no, the Hinglish clarifying question, and full
+scripted conversations where "haan ji order kar do" places the order and "nahi abhi mat karo" cannot.
+
+When the free Gemini daily quota is used up, chat says so plainly ("chat is paused for about N h") while browsing,
+cart and checkout keep working.
 
 ## Evals
 

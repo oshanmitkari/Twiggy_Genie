@@ -6,6 +6,7 @@ const SUGGESTIONS = [
   "Chicken biryani for two",
   "A dessert under ₹150",
   "Veg dinner without dairy under ₹350",
+  "Kuch teekha chahiye ₹300 se kam, 30 min mein",
 ];
 
 function ToolTrace({ steps }) {
