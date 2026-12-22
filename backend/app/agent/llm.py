@@ -277,7 +277,7 @@ class FakeLLM:
 
 def make_llm():
     if not settings.llm_api_key:
-        raise LLMError("LLM_API_KEY is not set. Add it to .env (see .env.example).")
+        raise LLMError("LLM_API_KEY is not set. Add it to .env locally, or as an environment variable on the server.")
     if settings.llm_provider == "openai":
         return OpenAICompatLLM(settings.llm_api_key, settings.llm_model, settings.llm_base_url)
     fallbacks = [m.strip() for m in settings.llm_fallback_models.split(",")]

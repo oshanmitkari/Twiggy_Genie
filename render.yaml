@@ -1,0 +1,27 @@
+# Render Blueprint: one Docker web service for /api, /mcp and the Genie web app.
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repo, then fill in LLM_API_KEY when asked.
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true          # random secret created by Render
+      - key: LLM_API_KEY
+        sync: false                  # you paste it in the dashboard; never committed
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: LLM_FALLBACK_MODELS
+        value: gemini-3.5-flash
+      - key: SIM_SPEED
+        value: "10"                  # orders move through their stages 10x faster for demos
+      - key: JWT_EXPIRE_MINUTES
+        value: "1440"

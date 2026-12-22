@@ -5,12 +5,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = REPO_ROOT / "data"
+DEV_JWT_SECRET = "dev-only-insecure-secret-change-me"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=(REPO_ROOT / ".env"), extra="ignore")
 
-    jwt_secret: str = "dev-only-insecure-secret-change-me"
+    jwt_secret: str = DEV_JWT_SECRET
     jwt_expire_minutes: int = 60 * 24
     database_url: str = f"sqlite:///{(REPO_ROOT / 'backend' / 'twiggy.db').as_posix()}"
     llm_provider: str = "gemini"  # gemini | openai (any OpenAI-compatible API: Groq, OpenRouter, ...)
