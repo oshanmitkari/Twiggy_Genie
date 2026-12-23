@@ -3,7 +3,7 @@ import { go, rupees } from "./api.js";
 
 // Side panel next to the Genie chat: live cart + latest orders.
 export default function CartPanel({ cart, refreshKey }) {
-  const { orders, cancel } = useOrders(refreshKey, 5);
+  const { orders, cancel, cancelDialog } = useOrders(refreshKey, 5);
   const items = cart?.items || [];
   return (
     <aside className="side">
@@ -40,6 +40,7 @@ export default function CartPanel({ cart, refreshKey }) {
         ))}
         {orders?.length > 0 && <button className="link" onClick={() => go("/orders")}>All orders →</button>}
       </section>
+      {cancelDialog}
     </aside>
   );
 }

@@ -429,8 +429,6 @@ label.confirm-big input { margin-top: 3px; }
   .cart-line .stepper { grid-row: 1; grid-column: 3; }
 }
 
-.order.highlight { outline: 2px solid var(--color-success); outline-offset: 0; }
-.order-detail { margin-top: var(--space-2); }
 
 /* chat */
 .chat { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--color-border); }
@@ -469,14 +467,62 @@ label.confirm-big input { margin-top: 3px; }
 }
 .total { display: flex; justify-content: space-between; padding-top: var(--space-3); font-size: var(--text-lg); }
 
+/* ================= Orders (page and Genie side panel) ================= */
 .order { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3); margin-bottom: var(--space-3); font-size: var(--text-sm); background: var(--color-surface); }
-.order-head { display: flex; justify-content: space-between; gap: var(--space-2); }
-.order-foot { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-2); }
-.progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-1); margin-top: var(--space-2); }
-.step span { display: block; height: 4px; border-radius: 2px; background: var(--color-surface-sunken); }
-.step.done span { background: var(--color-success); }
-.step small { display: block; font-size: 11px; color: var(--color-text-muted); margin-top: var(--space-1); text-transform: capitalize; }
-.status.cancelled { color: var(--color-danger); margin-top: var(--space-2); }
+.order.highlight { border-color: var(--color-success); box-shadow: 0 0 0 1px var(--color-success), var(--shadow-sm); }
+.order-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.order-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.order-rest { font-weight: var(--weight-semibold); color: var(--color-text); }
+button.order-rest { --btn-fg: var(--color-text); font-size: inherit; }
+.order-total { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.order-summary { margin: var(--space-1) 0 0; color: var(--color-text-secondary); }
+.order-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); }
+.order-meta { color: var(--color-text-muted); font-size: var(--text-xs); min-width: 0; }
+.order-actions { display: flex; gap: var(--space-2); flex-shrink: 0; }
+.progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-1); margin-top: var(--space-3); }
+.progress .step { display: block; height: 4px; border-radius: 2px; background: var(--color-surface-sunken); }
+.progress .step.done { background: var(--color-success); }
+.status.cancelled { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-3) 0 0; color: var(--color-danger); font-weight: var(--weight-medium); }
+
+/* full card on the Orders page */
+.orders-page h1 { margin: var(--space-4) 0 var(--space-5); }
+.orders-section { display: flex; align-items: baseline; gap: var(--space-3); margin: var(--space-6) 0 var(--space-3); font-family: var(--font-sans); font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+.orders-list { display: flex; flex-direction: column; gap: var(--space-4); }
+.order.detailed { margin: 0; padding: var(--space-5); border-radius: var(--radius-lg); font-size: var(--text-md); box-shadow: var(--shadow-xs); }
+.order.detailed .order-rest { font-size: var(--text-lg); }
+.order.detailed .order-total { font-size: var(--text-lg); }
+.order-items { list-style: none; margin: var(--space-3) 0 0; padding: 0; color: var(--color-text-secondary); }
+.order-items li { display: flex; justify-content: space-between; gap: var(--space-3); padding: 2px 0; }
+.order-items .amount { font-weight: var(--weight-regular); color: var(--color-text-secondary); }
+.order-eta { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 0; color: var(--color-text-secondary); }
+.order-eta strong { color: var(--color-text); font-size: var(--text-lg); }
+.order.detailed .order-foot { padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.order.delivered.detailed, .order.cancelled.detailed { box-shadow: none; }
+
+/* status tracker: five steps on one line */
+.tracker { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); margin: var(--space-4) 0 0; padding: 0; }
+.tracker-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); text-align: center; }
+.tracker-step::before { /* line to the previous step */
+  content: ""; position: absolute; top: 13px; right: 50%; width: 100%; height: 2px; background: var(--color-surface-sunken);
+}
+.tracker-step:first-child::before { display: none; }
+.tracker-step.done::before, .tracker-step.current::before { background: var(--color-success); }
+.tracker-dot {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--color-surface); border: 2px solid var(--color-surface-sunken); color: var(--color-text-muted);
+}
+.tracker-step.done .tracker-dot { background: var(--color-success); border-color: var(--color-success); color: #fff; }
+.tracker-step.current .tracker-dot { background: var(--color-brand); border-color: var(--color-brand); color: #fff; box-shadow: 0 0 0 4px var(--color-brand-soft); }
+.tracker-label { font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--color-text-muted); }
+.tracker-step.done .tracker-label { color: var(--color-text-secondary); }
+.tracker-step.current .tracker-label { color: var(--color-brand-text); font-weight: var(--weight-semibold); }
+.tracker-time { min-height: 16px; font-size: 11px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 480px) {
+  .order.detailed { padding: var(--space-4); }
+  .tracker-label { font-size: 11px; }
+  .order-foot { flex-wrap: wrap; }
+}
 
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
