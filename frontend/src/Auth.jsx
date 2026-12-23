@@ -1,50 +1,72 @@
-import Logo from "./ui/Logo.jsx";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ALLERGENS, CITIES, DIETS, api } from "./api.js";
+import { Alert, Button, Icon, VegMark } from "./ui/index.jsx";
+import Logo from "./ui/Logo.jsx";
 
 const blankProfile = { city: "Bengaluru", address: "", diet: "veg", allergens: [], budget: "" };
 
+const DIET_LABEL = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-veg" };
+const DIET_MARK = { veg: "veg", jain: "veg", eggetarian: "egg", nonveg: "nonveg" };
+const ALLERGEN_LABEL = {
+  peanut: "Peanut", shellfish: "Shellfish", dairy: "Dairy", gluten: "Gluten", soy: "Soy", tree_nut: "Tree nuts", egg: "Egg",
+};
+
+// Shared by sign-up, the demo session and the Profile page.
 export function ProfileFields({ value, onChange }) {
+  const uid = useId();
   const set = (k, v) => onChange({ ...value, [k]: v });
   const toggle = (a) =>
     set("allergens", value.allergens.includes(a) ? value.allergens.filter((x) => x !== a) : [...value.allergens, a]);
   return (
     <>
-      <div className="row">
+      <fieldset>
+        <legend>Diet</legend>
+        <div className="choices two" role="radiogroup" aria-label="Diet">
+          {DIETS.map((d) => (
+            <label key={d} className={`choice ${value.diet === d ? "on" : ""}`}>
+              <input type="radio" name={`${uid}-diet`} value={d} checked={value.diet === d} onChange={() => set("diet", d)} />
+              <VegMark type={DIET_MARK[d]} />
+              {DIET_LABEL[d] || d}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Allergies <span className="field-hint">Genie never suggests a dish that contains these</span></legend>
+        <div className="chips">
+          {ALLERGENS.map((a) => {
+            const on = value.allergens.includes(a);
+            return (
+              <button type="button" key={a} className={`chip ${on ? "on" : ""}`} aria-pressed={on} onClick={() => toggle(a)}>
+                {on && <Icon name="check" size={14} />}
+                {ALLERGEN_LABEL[a] || a.replace("_", " ")}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+      <div className="row wrap">
         <label>
           City
-          <select value={value.city} onChange={(e) => set("city", e.target.value)}>
+          <select value={value.city} onChange={(e) => set("city", e.target.value)} autoComplete="address-level2">
             {CITIES.map((c) => <option key={c}>{c}</option>)}
           </select>
         </label>
         <label>
-          Diet
-          <select value={value.diet} onChange={(e) => set("diet", e.target.value)}>
-            {DIETS.map((d) => <option key={d}>{d}</option>)}
-          </select>
-        </label>
-        <label>
-          Budget (₹)
-          <input type="number" min="0" value={value.budget ?? ""} placeholder="optional"
-                 onChange={(e) => set("budget", e.target.value)} />
+          Usual budget
+          <span className="input-affix">
+            <span aria-hidden="true">₹</span>
+            <input type="number" min="0" inputMode="numeric" value={value.budget ?? ""} placeholder="Optional"
+                   onChange={(e) => set("budget", e.target.value)} />
+          </span>
         </label>
       </div>
       <label>
         Delivery address
-        <input value={value.address ?? ""} placeholder="Flat, street, area"
+        <input value={value.address ?? ""} placeholder="Flat, street, area" autoComplete="street-address"
                onChange={(e) => set("address", e.target.value)} />
+        <span className="field-hint">Optional now; you'll need it to place an order</span>
       </label>
-      <fieldset>
-        <legend>Allergies</legend>
-        <div className="chips">
-          {ALLERGENS.map((a) => (
-            <button type="button" key={a} className={`chip ${value.allergens.includes(a) ? "on" : ""}`}
-                    onClick={() => toggle(a)}>
-              {a.replace("_", " ")}
-            </button>
-          ))}
-        </div>
-      </fieldset>
     </>
   );
 }
@@ -54,16 +76,46 @@ export const profilePayload = (p) => ({
   budget: p.budget === "" || p.budget == null ? null : Number(p.budget),
 });
 
+// A real exchange from the product, drawn in code: the request, and the dish Genie picked.
+function Preview() {
+  return (
+    <div className="auth-preview" aria-hidden="true">
+      <div className="pv-msg pv-user">Veg noodles under ₹300, no peanuts</div>
+      <div className="pv-card">
+        <div className="pv-head">
+          <VegMark type="veg" />
+          <strong>Veg Hakka Noodles</strong>
+          <span className="pv-price">₹228</span>
+        </div>
+        <div className="pv-meta">Chaat Darbar 92 · Mumbai</div>
+        <div className="pv-checks">
+          <span><Icon name="check" size={14} />Vegetarian</span>
+          <span><Icon name="check" size={14} />No peanut</span>
+          <span><Icon name="check" size={14} />Under ₹300</span>
+        </div>
+        <div className="pv-ask">Add 1 to your cart and place the order?</div>
+      </div>
+    </div>
+  );
+}
+
 export default function Auth({ onAuthed }) {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [profile, setProfile] = useState(blankProfile);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(null); // "form" | "demo" | null
+  const [showPw, setShowPw] = useState(false);
+  const signup = mode === "signup";
+
+  function switchMode(m) {
+    setMode(m);
+    setError("");
+  }
 
   async function submit(e) {
     e.preventDefault();
-    setBusy(true);
+    setBusy("form");
     setError("");
     try {
       const data = mode === "login"
@@ -71,49 +123,105 @@ export default function Auth({ onAuthed }) {
         : await api("/auth/register", { method: "POST", body: { ...form, ...profilePayload(profile) } });
       onAuthed(data.token, data.user);
     } catch (err) {
-      setError(err.status === 401 ? "Wrong email or password." : err.status === 409 ? "That email is already registered." : err.message);
+      setError(err.status === 401 ? "Wrong email or password" : err.status === 409 ? "That email is already registered. Log in instead" : err.message);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   async function demo() {
-    setBusy(true);
+    setBusy("demo");
+    setError("");
     try {
       const data = await api("/eval/token", { method: "POST", body: profilePayload(profile) });
       onAuthed(data.token, data.user);
     } catch (err) {
       setError(err.message);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   return (
-    <div className="auth">
-      <Logo size={44} />
-      <p className="muted">Order food in plain words. Genie checks your diet and allergies on every dish.</p>
-      <div className="tabs">
-        <button className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}>Log in</button>
-        <button className={mode === "signup" ? "active" : ""} onClick={() => setMode("signup")}>Sign up</button>
-      </div>
-      <form onSubmit={submit} className="card">
-        {mode === "signup" && (
-          <label>Name<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-        )}
-        <label>Email<input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
-        <label>Password<input required type="password" minLength={6} value={form.password}
-                              onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
-        {mode === "signup" && <ProfileFields value={profile} onChange={setProfile} />}
-        {error && <div className="error">{error}</div>}
-        <button className="primary" disabled={busy}>{mode === "login" ? "Log in" : "Create account"}</button>
-      </form>
-      <details className="card demo">
-        <summary>Just trying it out? Start a demo session</summary>
-        <p className="muted small">Creates a throwaway user with this profile (same as <code>POST /api/eval/token</code>).</p>
-        <ProfileFields value={profile} onChange={setProfile} />
-        <button className="secondary" onClick={demo} disabled={busy}>Start demo</button>
-      </details>
+    <div className="auth-page">
+      <aside className="auth-side">
+        <Logo size={40} />
+        <div className="auth-pitch">
+          <h1 className="t-display">Order food in plain words</h1>
+          <p>Tell Genie what you feel like, your budget and how fast you need it. It checks your diet and allergies on every dish before anything reaches your cart.</p>
+        </div>
+        <Preview />
+      </aside>
+
+      <main className="auth-main">
+        <div className="auth-panel">
+          <div className="auth-mobile-brand"><Logo size={36} /></div>
+          <h2 className="auth-title">{signup ? "Create your account" : "Log in to Twiggy Genie"}</h2>
+          <p className="muted auth-sub">
+            {signup ? "Your food profile keeps every suggestion safe for you" : "Your cart, orders and food profile are saved to your account"}
+          </p>
+
+          <div className="tabs" role="tablist" aria-label="Account">
+            <button type="button" role="tab" aria-selected={!signup} className={!signup ? "active" : ""} onClick={() => switchMode("login")}>Log in</button>
+            <button type="button" role="tab" aria-selected={signup} className={signup ? "active" : ""} onClick={() => switchMode("signup")}>Sign up</button>
+          </div>
+
+          <form onSubmit={submit} className="auth-form">
+            {signup && (
+              <label>
+                Name
+                <input required name="name" autoComplete="name" value={form.name}
+                       onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </label>
+            )}
+            <label>
+              Email
+              <input required type="email" name="email" autoComplete="email" value={form.email}
+                     onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            </label>
+            <label>
+              Password
+              <span className="input-affix end">
+                <input required type={showPw ? "text" : "password"} name="password" minLength={6}
+                       autoComplete={signup ? "new-password" : "current-password"} value={form.password}
+                       onChange={(e) => setForm({ ...form, password: e.target.value })} />
+                <button type="button" className="plain sm pw-toggle" onClick={() => setShowPw((v) => !v)}
+                        aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw}>
+                  {showPw ? "Hide" : "Show"}
+                </button>
+              </span>
+              {signup && <span className="field-hint">At least 6 characters</span>}
+            </label>
+
+            {signup && (
+              <section className="auth-profile">
+                <h3>Your food profile</h3>
+                <ProfileFields value={profile} onChange={setProfile} />
+              </section>
+            )}
+
+            {error && <Alert tone="danger">{error}</Alert>}
+            <Button type="submit" variant="primary" size="lg" block loading={busy === "form"} disabled={busy === "demo"}>
+              {signup ? "Create account" : "Log in"}
+            </Button>
+          </form>
+
+          <details className="auth-demo">
+            <summary>
+              <span>
+                <strong>Just looking around?</strong>
+                <span className="muted small">Start a demo session, no account needed</span>
+              </span>
+              <Icon name="chevron-down" size={18} />
+            </summary>
+            <div className="auth-demo-body">
+              <p className="muted small">Creates a throwaway user with this profile, the same as <code>POST /api/eval/token</code>.</p>
+              <ProfileFields value={profile} onChange={setProfile} />
+              <Button variant="secondary" block onClick={demo} loading={busy === "demo"} disabled={busy === "form"}>Start demo</Button>
+            </div>
+          </details>
+        </div>
+      </main>
     </div>
   );
 }
