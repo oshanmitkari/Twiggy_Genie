@@ -38,15 +38,20 @@ page shows up in Genie's cart panel and the other way round, because both end up
 
 ### Web app (`frontend/src`)
 
+React 19 + Vite, plain CSS, no UI library. Pages talk to the REST API; only the Genie tab talks to the agent.
+
 | File | Role |
 |---|---|
-| `App.jsx` | Session, top bar, hash router (`#/`, `#/r/:id`, `#/cart`, `#/orders`, `#/genie`, `#/profile`), cart badge. The Genie view stays mounted (hidden) so a conversation survives switching tabs |
-| `Browse.jsx` | City, search (debounced), cuisine chips and filters → `GET /api/restaurants` |
-| `Restaurant.jsx` | `GET /api/restaurants/:id/menu`; safe dishes first, unsafe ones collapsed with the reason; add / − / + via `/api/cart`; "Start a new cart?" on `cart_restaurant_mismatch` |
-| `CartPage.jsx` | Cart, `POST /api/orders/preview` → confirmation dialog → `POST /api/orders` with the `confirmation_id`; ₹2,000 checkbox; re-previews automatically when the confirmation is expired, used or no longer matches the cart |
-| `Orders.jsx` | Orders list and cards; polls every 5 s while an order is in progress; cancel |
-| `Profile.jsx` | Edit profile (`PUT /api/profile`), log out |
-| `Chat.jsx`, `CartPanel.jsx` | Genie chat over SSE with a tool trace, live cart and recent orders |
+| `App.jsx` | Session, hash router (`#/`, `#/r/:id`, `#/cart`, `#/orders`, `#/genie`, `#/profile`), app shell: top bar on desktop (nav, cart button with count and total, profile with safety line), bottom tab bar on phones, skip link. The Genie view stays mounted (hidden) so a conversation survives switching tabs |
+| `Auth.jsx` | Log in / sign up tabs, demo session; `ProfileFields` (diet, allergies, city, budget, address) shared with the Profile page |
+| `Browse.jsx` | City, search (debounced), cuisine chips and filters → `GET /api/restaurants`; skeleton cards on first load, dimmed results while filters change, retry on error |
+| `Restaurant.jsx` | `GET /api/restaurants/:id/menu`; safe dishes first, unsafe ones collapsed with the reason; Add then a − / + stepper (`QtyStepper`, reused by the cart) via `/api/cart`; "Start a new cart?" dialog on `cart_restaurant_mismatch` |
+| `CartPage.jsx` | Cart, `POST /api/orders/preview` → confirmation dialog → `POST /api/orders` with the `confirmation_id`; ₹2,000 checkbox; a countdown from the preview's `expires_at`; re-previews when the confirmation is expired, used or no longer matches the cart, and says why |
+| `Orders.jsx` | Orders list and cards (detailed on the page, compact in the Genie panel) with a five-step tracker built from `timeline`; polls every 5 s while an order is in progress; cancel through a confirmation dialog |
+| `Profile.jsx` | Settings summary, Account / Food profile / Delivery sections, save bar that compares against the saved profile (`PUT /api/profile`), log out |
+| `Chat.jsx`, `CartPanel.jsx` | Genie chat over SSE: live status from the running tool, a tool trace in plain words, confirm buttons when `done.awaiting_confirmation`; side panel with the live cart and recent orders, folded into one bar on phones |
+| `ui/` | Shared components: `Button`, `Badge`, `Alert`, `Dialog` (focus kept inside, Escape, focus returned), `Spinner`, `Skeleton`, `EmptyState`, `VegMark`, `Icon` (inline Lucide paths), `Logo` |
+| `styles/tokens.css`, `base.css`, `components.css`, `styles.css` | Design tokens → base type → component styles → page layouts, loaded in that order from `main.jsx` |
 | `main.jsx` | Error boundary: a render error shows Reload / Log out instead of a blank page |
 
 The UI never decides safety on its own: "Not suitable for you" comes from the server's `safe_for_user` flag, and
@@ -163,6 +168,8 @@ blocked.
 | Hash routing, plain `fetch` | React Router, a data library | No extra dependencies; the static build works from FastAPI with no server-side route config |
 | Polling active orders every few seconds | WebSockets / SSE for order status | Status is computed on read anyway; polling stops once nothing is in progress |
 | Word-list language detection | Ask the LLM to detect | Free, instant and deterministic, and the confirmation gate needs the same Hinglish yes/no words anyway |
+| Plain CSS with design tokens and a few small components | A component library (Astryx, MUI, Tailwind UI) | No extra runtime or global reset to fight; the bundle stays small and every page follows one set of tokens. Costs more hand-written CSS |
+| Inline SVG icons (a handful of Lucide paths) | An icon package | Only the ~30 icons used ship, with no dependency |
 
 ## 7. Limits and known gaps
 
@@ -174,5 +181,8 @@ blocked.
   plate biryani") keeps the previous language instead of switching.
 - The yes-detector is a whitelist (English, Hinglish and common Devanagari words): safe by default (unusual phrasings are treated as "not yet" and Genie asks again),
   occasionally one extra confirmation round.
+- The UI is tested in headless Chrome (page tests, the full ordering flow, an axe WCAG 2.1 AA scan of every page,
+  keyboard and high-contrast checks) and by hand on a laptop and a phone; it has not been tested with a real screen
+  reader.
 - The dataset can't satisfy some intents (no biryani in Delhi or Pune, no "Spice House 7"); Genie says so and
   offers alternatives, and the evals count those as failures rather than hiding them.
