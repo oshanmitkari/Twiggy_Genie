@@ -8,15 +8,29 @@ import Orders from "./Orders.jsx";
 import Profile from "./Profile.jsx";
 import Restaurant from "./Restaurant.jsx";
 import { api, auth, currentRoute, go, rupees } from "./api.js";
+import { Icon, Spinner } from "./ui/index.jsx";
+import Logo from "./ui/Logo.jsx";
 
 // Design-foundation reference sheet at #/styleguide, only in `npm run dev`.
 const Styleguide = import.meta.env.DEV ? lazy(() => import("./Styleguide.jsx")) : null;
 
+// [key, path, label, icon, routes that count as this section]
 const NAV = [
-  ["home", "/", "Restaurants"],
-  ["genie", "/genie", "🧞 Ask Genie"],
-  ["orders", "/orders", "Orders"],
+  ["home", "/", "Restaurants", "store", ["home", "r"]],
+  ["genie", "/genie", "Ask Genie", "wand", ["genie"]],
+  ["orders", "/orders", "Orders", "receipt", ["orders"]],
 ];
+// Phones get a bottom tab bar with the profile as a fourth tab.
+const TABS = [...NAV, ["profile", "/profile", "Profile", "user", ["profile"]]];
+
+const initials = (name = "") =>
+  name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || "").join("") || "?";
+
+function safetyLine(user) {
+  const parts = [user.city, user.diet];
+  if (user.allergens?.length) parts.push(`no ${user.allergens.join(", ")}`);
+  return parts.filter(Boolean).join(" · ");
+}
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -58,7 +72,14 @@ export default function App() {
   if (Styleguide && route.page === "styleguide") {
     return <Suspense fallback={null}><Styleguide /></Suspense>;
   }
-  if (checking) return <div className="center muted">Loading…</div>;
+  if (checking) {
+    return (
+      <div className="boot" role="status">
+        <Logo size={40} />
+        <Spinner label="Loading your account" />
+      </div>
+    );
+  }
   if (!user) return <Auth onAuthed={(token, u) => { auth.set(token); setUser(u); }} />;
 
   const bump = () => setOrdersKey((k) => k + 1);
@@ -85,33 +106,61 @@ export default function App() {
   }
 
   const count = cart?.item_count || 0;
+  const isCurrent = (routes) => routes.includes(route.page);
   return (
     <div className={`app ${route.page === "genie" ? "full" : ""}`}>
-      <header>
-        <button className="brand plain" onClick={() => go("/")}>🧞 Twiggy <span>Genie</span></button>
-        <nav>
-          {NAV.map(([key, path, label]) => (
-            <button key={key} className={`nav ${route.page === key ? "active" : ""}`} onClick={() => go(path)}>{label}</button>
-          ))}
-        </nav>
-        <button className={`cartbtn ${route.page === "cart" ? "active" : ""}`} onClick={() => go("/cart")}>
-          🛒 Cart{count ? <> <b>{count}</b> · {rupees(cart.total)}</> : ""}
-        </button>
-        <button className="profile" onClick={() => go("/profile")} title="Your profile">
-          <strong>{user.name}</strong>
-          <span className="muted small">
-            {user.city} · {user.diet}
-            {user.allergens?.length ? ` · no ${user.allergens.join(", ")}` : ""}
-          </span>
-        </button>
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>
+        Skip to content
+      </a>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <button className="logo-btn plain" onClick={() => go("/")} aria-label="Twiggy Genie, restaurants">
+            <Logo size={32} />
+          </button>
+          <nav className="mainnav" aria-label="Main">
+            {NAV.map(([key, path, label, icon, routes]) => (
+              <button key={key} className={`nav ${isCurrent(routes) ? "active" : ""}`}
+                      aria-current={isCurrent(routes) ? "page" : undefined} onClick={() => go(path)}>
+                <Icon name={icon} size={18} />
+                {label}
+              </button>
+            ))}
+          </nav>
+          <div className="topbar-actions">
+            <button className={`cartbtn ${route.page === "cart" ? "active" : ""}`} onClick={() => go("/cart")}
+                    aria-current={route.page === "cart" ? "page" : undefined}
+                    aria-label={count ? `Cart, ${count} item${count > 1 ? "s" : ""}, ${rupees(cart.total)}` : "Cart, empty"}>
+              <Icon name="cart" size={18} />
+              <span className="cartbtn-label">Cart</span>
+              {count ? <><b className="count-pill">{count}</b><span className="cartbtn-total">{rupees(cart.total)}</span></> : null}
+            </button>
+            <button className={`profile ${route.page === "profile" ? "active" : ""}`} onClick={() => go("/profile")}
+                    aria-current={route.page === "profile" ? "page" : undefined} title="Your profile">
+              <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
+              <span className="profile-text">
+                <strong>{user.name}</strong>
+                <span className="profile-safety"><Icon name="shield" size={12} />{safetyLine(user)}</span>
+              </span>
+            </button>
+          </div>
+        </div>
       </header>
-      <div className="content">
+      <main id="main" className="content" tabIndex={-1}>
         {page}
         <div className="layout" hidden={route.page !== "genie"}>
           <Chat onCart={setCart} onOrderChange={bump} />
           <CartPanel cart={cart} refreshKey={ordersKey} />
         </div>
-      </div>
+      </main>
+      <nav className="tabbar" aria-label="Main">
+        {TABS.map(([key, path, label, icon, routes]) => (
+          <button key={key} className={`tab ${isCurrent(routes) ? "active" : ""}`}
+                  aria-current={isCurrent(routes) ? "page" : undefined} onClick={() => go(path)}>
+            <Icon name={icon} size={20} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

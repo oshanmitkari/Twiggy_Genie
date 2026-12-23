@@ -1,6 +1,8 @@
 import { Component, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
+import { Alert } from "./ui/index.jsx";
+import Logo from "./ui/Logo.jsx";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
@@ -21,17 +23,17 @@ class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="auth">
-        <div className="brand big">🧞 Twiggy <span>Genie</span></div>
-        <div className="card">
-          <p>Something went wrong on this page.</p>
-          <p className="muted small">{String(this.state.error?.message || this.state.error)}</p>
-          <div className="row end">
-            <button className="secondary" onClick={() => { localStorage.removeItem("twiggy_token"); location.reload(); }}>
-              Log out and reload
-            </button>
-            <button className="primary" onClick={() => location.reload()}>Reload</button>
-          </div>
+      <div className="crash">
+        <Logo size={40} />
+        <Alert tone="danger" title="Something went wrong on this page">
+          Reloading usually fixes it. Your cart and orders are saved on the server.
+          <code className="crash-detail">{String(this.state.error?.message || this.state.error)}</code>
+        </Alert>
+        <div className="row end">
+          <button className="ghost" onClick={() => { localStorage.removeItem("twiggy_token"); location.reload(); }}>
+            Log out and reload
+          </button>
+          <button className="primary" onClick={() => location.reload()}>Reload</button>
         </div>
       </div>
     );

@@ -1,3 +1,4 @@
+import Logo from "./ui/Logo.jsx";
 import { useState } from "react";
 import { ALLERGENS, CITIES, DIETS, api } from "./api.js";
 
@@ -90,7 +91,7 @@ export default function Auth({ onAuthed }) {
 
   return (
     <div className="auth">
-      <div className="brand big">🧞 Twiggy <span>Genie</span></div>
+      <Logo size={44} />
       <p className="muted">Order food in plain words. Genie checks your diet and allergies on every dish.</p>
       <div className="tabs">
         <button className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}>Log in</button>
