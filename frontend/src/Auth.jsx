@@ -5,20 +5,24 @@ import Logo from "./ui/Logo.jsx";
 
 const blankProfile = { city: "Bengaluru", address: "", diet: "veg", allergens: [], budget: "" };
 
-const DIET_LABEL = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-veg" };
+export const DIET_LABEL = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-veg" };
 const DIET_MARK = { veg: "veg", jain: "veg", eggetarian: "egg", nonveg: "nonveg" };
-const ALLERGEN_LABEL = {
+export const ALLERGEN_LABEL = {
   peanut: "Peanut", shellfish: "Shellfish", dairy: "Dairy", gluten: "Gluten", soy: "Soy", tree_nut: "Tree nuts", egg: "Egg",
 };
 
 // Shared by sign-up, the demo session and the Profile page.
-export function ProfileFields({ value, onChange }) {
+// parts: "food" (diet, allergies), "delivery" (city, budget, address) or both
+export function ProfileFields({ value, onChange, parts = "all" }) {
   const uid = useId();
   const set = (k, v) => onChange({ ...value, [k]: v });
   const toggle = (a) =>
     set("allergens", value.allergens.includes(a) ? value.allergens.filter((x) => x !== a) : [...value.allergens, a]);
+  const food = parts !== "delivery";
+  const delivery = parts !== "food";
   return (
     <>
+      {food && <>
       <fieldset>
         <legend>Diet</legend>
         <div className="choices two" role="radiogroup" aria-label="Diet">
@@ -45,6 +49,8 @@ export function ProfileFields({ value, onChange }) {
           })}
         </div>
       </fieldset>
+      </>}
+      {delivery && <>
       <div className="row wrap">
         <label>
           City
@@ -67,6 +73,7 @@ export function ProfileFields({ value, onChange }) {
                onChange={(e) => set("address", e.target.value)} />
         <span className="field-hint">Optional now; you'll need it to place an order</span>
       </label>
+      </>}
     </>
   );
 }
