@@ -22,6 +22,7 @@ AI food ordering for Twiggy (6 Indian cities): a Commerce API, a remote MCP serv
 | M6 Evals | ✅ `evals/run_evals.py` (results below) |
 | M7 Deploy + docs | ✅ live on Render (Docker) with Render Postgres, ARCHITECTURE.md, README |
 | Web app | ✅ full ordering UI: browse, menus, cart & checkout, orders, profile, plus the Genie tab |
+| UI redesign | ✅ design system, every page restyled, WCAG 2.1 AA scan clean on all pages (desktop and phone) |
 | M8 Bonus | ✅ Hinglish (and Hindi) replies; see [Hinglish replies](#hinglish-replies-m8-bonus) |
 
 ## Run locally
@@ -129,19 +130,45 @@ add header `Authorization: Bearer <token>`.
 
 ## Web app
 
-One React app (Vite, hash routes) with a top bar: **Restaurants · Ask Genie · Orders · Cart · profile**.
+One React 19 app (Vite, hash routes, plain CSS, no UI library). Desktop has a top bar: **Restaurants · Ask Genie ·
+Orders**, a cart button with item count and total, and your profile with a safety line ("Mumbai · veg · no peanut").
+On phones the top bar shrinks to the logo and cart, and a bottom tab bar holds Restaurants, Ask Genie, Orders and Profile.
 
 | Page | What it does |
 |---|---|
-| Restaurants `#/` | City picker, search, cuisine chips, Veg only, max price, min rating, max delivery time, show closed. Only restaurants with at least one dish you can eat are listed. |
-| Menu `#/r/R001` | Dishes that suit your profile first (veg/non-veg/egg mark, spice dots, allergens, price, rating); unsafe dishes are in a collapsed "Not suitable for you" list with the reason. Add / − / + controls; adding from another restaurant asks "Start a new cart?". Sticky cart bar. |
-| Cart `#/cart` | Quantities, clear cart, **Review order** → confirmation dialog (items, total, ETA, address, 5-minute hold). Above ₹2,000 a checkbox must be ticked before **Place order**. Warns if your profile has no address. |
-| Orders `#/orders` | In progress (live status, refreshed every few seconds) and past orders; cancel while still allowed. |
-| Profile `#/profile` | Name, city, diet, allergens, budget, address; log out. |
-| Ask Genie `#/genie` | The chat agent with a live cart panel and tool trace. It shares the same cart and orders as the pages above, and the conversation survives switching tabs. |
+| Log in / Sign up | Two tabs. Sign-up asks for your food profile: diet (Vegetarian, Jain, Eggetarian, Non-veg), allergies as toggles, city, usual budget, address. "Just looking around?" starts a demo session. |
+| Restaurants `#/` | Search with city picker, cuisine chips, Veg only, price, rating and delivery-time filters, Show closed, Clear filters. Only restaurants with at least one dish you can eat are listed; the line under the title says which limits apply. Cards show cuisine, delivery time, rating and a few dishes; closed ones say when they open. |
+| Menu `#/r/R001` | Restaurant header (open/closed, hours, rating, delivery time, price level), a pinned menu search and Veg only toggle. Dishes that suit you show veg/non-veg/egg mark, price, rating, spice, prep time and allergens; **Add** becomes a − / + control. Unsafe dishes sit in a collapsed "Not suitable for you" list with the reason. Adding from another restaurant asks "Start a new cart?". A cart bar slides up with the total. |
+| Cart `#/cart` | Item lines with − / + (a bin at 1), and a summary panel with total, delivery time and address. **Review order** opens the confirmation: items, total, address, a live "valid for 4:58" countdown, and above ₹2,000 a checkbox that must be ticked before **Place order**. An expired or outdated summary is refreshed in place with a plain explanation. |
+| Orders `#/orders` | In-progress orders with a five-step tracker (Placed, Accepted, Preparing, On the way, Delivered) with times, "Arriving by", and Cancel with a confirmation dialog. Past orders have View menu. A just-placed order is highlighted. Refreshes every 5 s while an order is moving. |
+| Profile `#/profile` | Summary of your settings, then Account, Food profile (hard limits) and Delivery sections. A save bar shows unsaved changes, Undo and Save; Save only works after a real change. Log out at the bottom. |
+| Ask Genie `#/genie` | Chat with suggestions to start, a live "Searching restaurants…" status while Genie works, and a "Used 3 tools" list showing each tool call in plain words (steps held by the confirmation gate are marked "waited for your OK"). **Yes, place it / Not yet** buttons appear when Genie is waiting for confirmation. New chat starts over. A side panel shows the live cart and recent orders; on phones it folds into one bar under the chat. |
 
 The pages call the REST API; Genie calls the MCP server. Both end up in the same `domain/` rules, so a dish the
-menu marks unsafe is also refused to Genie.
+menu marks unsafe is also refused to Genie, and the cart is shared between the pages and Genie.
+
+### Design system
+
+The look is a warm Indian kitchen, kept quiet so the food carries the colour: saffron for actions, curry-leaf green
+for safe and veg, turmeric as an accent, on warm neutral surfaces. Type is Figtree for the interface and Fraunces for
+headings. The logo is a diya (oil lamp).
+
+| File | Holds |
+|---|---|
+| `frontend/src/styles/tokens.css` | Colours, type scale, 4 px spacing scale, radii, shadows, focus ring, breakpoints (480 / 768 / 1024 / 1280), motion |
+| `frontend/src/styles/base.css` | Reset, headings, type roles (`.t-title`, `.t-caption`, …), utilities |
+| `frontend/src/styles/components.css` | Buttons, inputs, chips, toggles, cards, badges, dialogs, alerts, loading and empty states, high-contrast rules |
+| `frontend/src/styles.css` | Page layouts |
+| `frontend/src/ui/` | `Button`, `Badge`, `Alert`, `Dialog`, `Spinner`, `Skeleton`, `EmptyState`, `VegMark`, line `Icon`s (from Lucide), `Logo` |
+
+In dev mode, `#/styleguide` shows every token and component on one page.
+
+### Accessibility
+
+- An automated scan (axe, WCAG 2.1 AA) finds no issues on any page, at desktop and phone width, including colour contrast.
+- Everything works by keyboard with a visible focus ring; there is a "Skip to content" link; dialogs keep focus inside and close on Escape.
+- Labels match visible text, so voice control works; Genie's streamed replies are announced once when complete.
+- Reduced-motion turns animations off; Windows high-contrast mode keeps selections, focus and veg marks visible.
 
 ## Genie agent
 
