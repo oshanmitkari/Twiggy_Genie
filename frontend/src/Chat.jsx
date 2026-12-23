@@ -166,12 +166,13 @@ export default function Chat({ user, onCart, onOrderChange }) {
 
   const last = messages[messages.length - 1];
   const running = last?.pending ? last.steps.filter((s) => !s.result).at(-1) : null;
+  const finished = last?.role === "assistant" && !last.pending ? (last.error ? `Error: ${last.error}` : last.text) : "";
 
   return (
-    <main className="chat" aria-label="Ask Genie">
+    <section className="chat" aria-labelledby="chat-title">
       <div className="chat-head">
         <div className="chat-head-text">
-          <h1 className="chat-title">Ask Genie</h1>
+          <h1 className="chat-title" id="chat-title">Ask Genie</h1>
           {user && (
             <span className="chat-safety"><Icon name="shield" size={14} />Only dishes that suit you: {safetyText(user)}</span>
           )}
@@ -181,7 +182,7 @@ export default function Chat({ user, onCart, onOrderChange }) {
         )}
       </div>
 
-      <div className="messages" aria-live="polite" aria-busy={busy}>
+      <div className="messages" aria-busy={busy}>
         {messages.length === 0 && (
           <div className="chat-intro">
             <LogoMark size={44} />
@@ -229,6 +230,8 @@ export default function Chat({ user, onCart, onOrderChange }) {
         ))}
         <div ref={bottom} />
       </div>
+      {/* the reply streams in word by word; screen readers hear it once, when it is complete */}
+      <p className="sr-only" aria-live="polite">{finished}</p>
 
       {awaiting && !busy && (
         <div className="quick" role="group" aria-label="Place this order?">
@@ -240,11 +243,11 @@ export default function Chat({ user, onCart, onOrderChange }) {
       <form className="composer" onSubmit={(e) => { e.preventDefault(); send(input); }}>
         <label className="sr-only" htmlFor="genie-input">Message Genie</label>
         <input id="genie-input" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)}
-               placeholder="e.g. veg dinner under ₹350, no dairy" autoComplete="off" disabled={busy} autoFocus />
+               placeholder="e.g. veg dinner under ₹350, no dairy" autoComplete="off" disabled={busy} />
         <button className="primary composer-send" disabled={busy || !input.trim()} aria-label="Send">
           {busy ? <Spinner size="sm" label="Sending" /> : <Icon name="send" size={18} />}
         </button>
       </form>
-    </main>
+    </section>
   );
 }

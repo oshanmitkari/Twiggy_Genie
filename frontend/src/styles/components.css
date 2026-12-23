@@ -414,3 +414,20 @@ kbd {
   .spinner, button[aria-busy="true"]::after { animation-duration: 1.4s; } /* keeps "busy" visible */
   .skeleton { animation: none; }
 }
+
+/* ---------- Windows high contrast (forced colors) ----------
+   Shadows and backgrounds are removed in this mode, so selected states and
+   focus need a border or outline the system can recolour. */
+@media (forced-colors: active) {
+  :focus-visible, .searchbar:focus-within { outline: 2px solid Highlight; outline-offset: 2px; }
+  .chip.on, .chip[aria-pressed="true"], label.choice.on, label.toggle.on,
+  button.nav[aria-current="page"], .tabs [aria-selected="true"], .tab[aria-current="page"] {
+    forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight;
+  }
+  .rcard-art::after { display: none; }
+  /* veg / non-veg / egg marks and status dots carry meaning in their colour: keep it */
+  .dot, .status-dot { forced-color-adjust: none; }
+  .tracker-step.done .tracker-dot, .tracker-step.current .tracker-dot { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .progress .step.done { forced-color-adjust: none; background: Highlight; }
+  .spinner { border-color: CanvasText; border-top-color: transparent; }
+}

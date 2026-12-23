@@ -154,7 +154,7 @@ export default function Auth({ onAuthed }) {
       <aside className="auth-side">
         <Logo size={40} />
         <div className="auth-pitch">
-          <h1 className="t-display">Order food in plain words</h1>
+          <h2 className="t-display">Order food in plain words</h2>
           <p>Tell Genie what you feel like, your budget and how fast you need it. It checks your diet and allergies on every dish before anything reaches your cart.</p>
         </div>
         <Preview />
@@ -163,7 +163,7 @@ export default function Auth({ onAuthed }) {
       <main className="auth-main">
         <div className="auth-panel">
           <div className="auth-mobile-brand"><Logo size={36} /></div>
-          <h2 className="auth-title">{signup ? "Create your account" : "Log in to Twiggy Genie"}</h2>
+          <h1 className="auth-title">{signup ? "Create your account" : "Log in to Twiggy Genie"}</h1>
           <p className="muted auth-sub">
             {signup ? "Your food profile keeps every suggestion safe for you" : "Your cart, orders and food profile are saved to your account"}
           </p>
@@ -202,7 +202,7 @@ export default function Auth({ onAuthed }) {
 
             {signup && (
               <section className="auth-profile">
-                <h3>Your food profile</h3>
+                <h2>Your food profile</h2>
                 <ProfileFields value={profile} onChange={setProfile} />
               </section>
             )}

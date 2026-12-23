@@ -128,11 +128,13 @@ export default function App() {
           </nav>
           <div className="topbar-actions">
             <button className={`cartbtn ${route.page === "cart" ? "active" : ""}`} onClick={() => go("/cart")}
-                    aria-current={route.page === "cart" ? "page" : undefined}
-                    aria-label={count ? `Cart, ${count} item${count > 1 ? "s" : ""}, ${rupees(cart.total)}` : "Cart, empty"}>
+                    aria-current={route.page === "cart" ? "page" : undefined}>
               <Icon name="cart" size={18} />
               <span className="cartbtn-label">Cart</span>
-              {count ? <><b className="count-pill">{count}</b><span className="cartbtn-total">{rupees(cart.total)}</span></> : null}
+              {count ? <>
+                <span className="sr-only">, </span><b className="count-pill">{count}</b>
+                <span className="sr-only"> item{count > 1 ? "s" : ""}, </span><span className="cartbtn-total">{rupees(cart.total)}</span>
+              </> : <span className="sr-only">, empty</span>}
             </button>
             <button className={`profile ${route.page === "profile" ? "active" : ""}`} onClick={() => go("/profile")}
                     aria-current={route.page === "profile" ? "page" : undefined} title="Your profile">

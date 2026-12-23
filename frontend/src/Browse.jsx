@@ -13,8 +13,7 @@ const defaults = (user) => ({
 function RestaurantCard({ r }) {
   const tone = `c${Math.max(0, CUISINES.indexOf(r.cuisine)) % 8}`;
   return (
-    <button className={`rcard ${r.is_open ? "" : "closed"}`} onClick={() => go(`/r/${r.id}`)}
-            aria-label={`${r.name}, ${r.cuisine}, rated ${r.rating}, ${r.eta_minutes} minutes${r.is_open ? "" : ", closed now"}`}>
+    <button className={`rcard ${r.is_open ? "" : "closed"}`} onClick={() => go(`/r/${r.id}`)}>
       <div className={`rcard-art ${tone}`}>
         <span className="rcard-eta"><Icon name="clock" size={14} />{r.eta_minutes} min</span>
         <span className="rcard-cuisine">{r.cuisine}</span>
@@ -23,7 +22,7 @@ function RestaurantCard({ r }) {
       <div className="rcard-body">
         <div className="rcard-title">
           <strong>{r.name}</strong>
-          <span className="rating-pill"><Icon name="star" size={12} />{r.rating}</span>
+          <span className="rating-pill"><Icon name="star" size={12} /><span className="sr-only">rated </span>{r.rating}</span>
         </div>
         <div className="muted small rcard-meta">
           {r.cuisine} · from {rupees(r.min_price)}
