@@ -194,6 +194,23 @@ label.choice:has(input:focus-visible) { outline: var(--focus-outline); outline-o
 .row.wrap { flex-wrap: wrap; }
 .row.wrap > label { min-width: 180px; }
 
+/* Toggle pill: a checkbox that reads as a filter (Veg only, Show closed) */
+label.toggle {
+  flex: 0 0 auto; flex-direction: row; align-items: center; gap: var(--space-2);
+  min-height: var(--control-h-sm); margin: 0; padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill);
+  background: var(--color-surface); color: var(--color-text); font-size: var(--text-sm); font-weight: var(--weight-medium);
+  cursor: pointer; user-select: none;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+label.toggle:hover { background: var(--color-surface-raised); }
+label.toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+label.toggle:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: var(--focus-offset); }
+label.toggle.on { background: var(--color-secondary-soft); border-color: var(--color-secondary); color: var(--color-secondary); }
+
+/* Compact select for filter rows */
+select.sm { min-height: var(--control-h-sm); padding: 0 var(--space-8) 0 var(--space-3); border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: var(--weight-medium); background-position: right var(--space-2) center; }
+
 /* Segmented control (log in / sign up, view switches) */
 .tabs, .segmented {
   display: flex; gap: var(--space-1); padding: var(--space-1);
