@@ -148,7 +148,7 @@ export default function App() {
       <main id="main" className="content" tabIndex={-1}>
         {page}
         <div className="layout" hidden={route.page !== "genie"}>
-          <Chat onCart={setCart} onOrderChange={bump} />
+          <Chat user={user} onCart={setCart} onOrderChange={bump} />
           <CartPanel cart={cart} refreshKey={ordersKey} />
         </div>
       </main>
