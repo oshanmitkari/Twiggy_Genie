@@ -16,7 +16,7 @@ function ToolTrace({ steps }) {
       <summary>
         {steps.length} tool call{steps.length > 1 ? "s" : ""}
         {steps.some((s) => s.blocked) && <span className="badge warn">gate</span>}
-        {steps.some((s) => s.is_error && !s.blocked) && <span className="badge">refused</span>}
+        {steps.some((s) => s.is_error && !s.blocked) && <span className="badge danger">refused</span>}
       </summary>
       {steps.map((s) => (
         <div key={s.id} className={`tool ${s.blocked ? "blocked" : s.is_error ? "err" : "ok"}`}>

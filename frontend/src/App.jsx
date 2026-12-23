@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import Auth from "./Auth.jsx";
 import Browse from "./Browse.jsx";
 import CartPage from "./CartPage.jsx";
@@ -8,6 +8,9 @@ import Orders from "./Orders.jsx";
 import Profile from "./Profile.jsx";
 import Restaurant from "./Restaurant.jsx";
 import { api, auth, currentRoute, go, rupees } from "./api.js";
+
+// Design-foundation reference sheet at #/styleguide, only in `npm run dev`.
+const Styleguide = import.meta.env.DEV ? lazy(() => import("./Styleguide.jsx")) : null;
 
 const NAV = [
   ["home", "/", "Restaurants"],
@@ -52,6 +55,9 @@ export default function App() {
     go("/");
   }
 
+  if (Styleguide && route.page === "styleguide") {
+    return <Suspense fallback={null}><Styleguide /></Suspense>;
+  }
   if (checking) return <div className="center muted">Loading…</div>;
   if (!user) return <Auth onAuthed={(token, u) => { auth.set(token); setUser(u); }} />;
 

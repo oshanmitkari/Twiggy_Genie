@@ -1,0 +1,166 @@
+/*
+ * Twiggy Genie design tokens.
+ *
+ * Direction: an Indian kitchen counter. Warm off-white neutrals, one saffron
+ * accent for actions and selection, curry-leaf green for "safe / veg / done",
+ * turmeric for ratings and highlights. Chrome stays quiet; colour lives in the
+ * food itself (cuisine art, veg marks, spice level).
+ *
+ * Contrast notes (WCAG AA, checked against --color-surface #ffffff and
+ * --color-bg #f8f6f2):
+ *   text            #1f1b16  ~16:1     brand fill + white text  #c2410c  5.2:1
+ *   text-secondary  #5e554a  ~7.0:1    brand as text            #b03a0b  5.9:1
+ *   text-muted      #736a5e  ~4.9:1    success / danger ink     >= 5.2:1
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Neutrals (warm ramp) ---- */
+  --color-bg: #f8f6f2;             /* page */
+  --color-surface: #ffffff;        /* cards, header, dialogs */
+  --color-surface-raised: #f3efe8; /* hover rows, chips, inputs at rest */
+  --color-surface-sunken: #ece7df; /* pressed, tracks, skeletons */
+  --color-text: #1f1b16;
+  --color-text-secondary: #5e554a;
+  --color-text-muted: #736a5e;
+  --color-text-inverse: #ffffff;
+  --color-inverse: #1f1b16;        /* dark bars (cart bar, user bubble) */
+  --color-border: rgba(31, 27, 22, 0.1);
+  --color-border-strong: rgba(31, 27, 22, 0.18);
+  --color-overlay: rgba(23, 20, 16, 0.45);
+
+  /* ---- Brand: saffron (primary) ---- */
+  --color-brand: #c2410c;
+  --color-brand-hover: #a9380a;
+  --color-brand-pressed: #8f2f08;
+  --color-brand-soft: #fbeee6;
+  --color-brand-soft-hover: #f7e0d2;
+  --color-brand-text: #b03a0b;     /* brand used as ink on light surfaces */
+  --color-on-brand: #ffffff;
+
+  /* ---- Secondary: curry leaf ---- */
+  --color-secondary: #2e6b47;
+  --color-secondary-soft: #e7f0ea;
+  --color-on-secondary: #ffffff;
+
+  /* ---- Accent: turmeric (ratings, highlights; dark text on it) ---- */
+  --color-accent: #e3a21a;
+  --color-accent-soft: #fcf3dc;
+  --color-accent-text: #7a5200;
+
+  /* ---- Semantic ---- */
+  --color-success: #1f7a45;
+  --color-success-soft: #e6f3ec;
+  --color-danger: #c0322b;
+  --color-danger-hover: #a42a24;
+  --color-danger-soft: #fbeaea;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fdf3dc;
+  --color-info: #2f5d8a;
+  --color-info-soft: #e8eff7;
+
+  /* ---- Food marks (Indian veg / non-veg / egg convention) ---- */
+  --color-veg: #1f7a45;
+  --color-nonveg: #b8322a;
+  --color-egg: #b7791f;
+  --color-spice: #d9481e;
+
+  /* ---- Typography ---- */
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+
+  --text-xs: 0.75rem;    /* 12  meta, counts */
+  --text-sm: 0.8125rem;  /* 13  captions, labels */
+  --text-md: 0.9375rem;  /* 15  body */
+  --text-lg: 1.0625rem;  /* 17  emphasised body, card titles */
+  --text-xl: 1.25rem;    /* 20  section titles */
+  --text-2xl: 1.625rem;  /* 26  page titles */
+  --text-3xl: 2.125rem;  /* 34  hero / auth headline */
+  --text-4xl: 2.75rem;   /* 44  large display */
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.55;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --tracking-display: -0.015em; /* display sizes only, never small text */
+
+  /* ---- Spacing (4px grid) ---- */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---- Radii (nested: inner = outer - padding, min 4) ---- */
+  --radius-xs: 4px;    /* veg mark, keycaps */
+  --radius-sm: 6px;    /* tags, small buttons */
+  --radius-md: 10px;   /* buttons, inputs, rows */
+  --radius-lg: 14px;   /* cards */
+  --radius-xl: 20px;   /* dialogs, panels */
+  --radius-pill: 999px;
+
+  /* ---- Elevation (neutral, warm-tinted, small) ---- */
+  --shadow-xs: 0 1px 2px rgba(31, 27, 22, 0.05);
+  --shadow-sm: 0 1px 3px rgba(31, 27, 22, 0.07), 0 1px 2px rgba(31, 27, 22, 0.04);
+  --shadow-md: 0 8px 24px rgba(31, 27, 22, 0.08);
+  --shadow-lg: 0 20px 48px rgba(31, 27, 22, 0.18);
+
+  /* ---- Focus ---- */
+  --focus-color: #c2410c;
+  --focus-ring: 0 0 0 3px rgba(194, 65, 12, 0.22);
+  --focus-outline: 2px solid var(--focus-color);
+  --focus-offset: 2px;
+
+  /* ---- Controls ---- */
+  --control-h-sm: 32px;
+  --control-h-md: 40px;
+  --control-h-lg: 48px;
+
+  /* ---- Layout ---- */
+  --container: 1120px;
+  --container-narrow: 720px;
+  --header-h: 60px;
+  /*
+   * Breakpoints (CSS can't read custom properties inside @media, so these are
+   * documentation; use the same numbers in queries):
+   *   sm 480px · md 768px · lg 1024px · xl 1280px
+   */
+  --bp-sm: 480px;
+  --bp-md: 768px;
+  --bp-lg: 1024px;
+  --bp-xl: 1280px;
+
+  /* ---- Motion: one curve, three durations ---- */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;   /* hover, press, toggles */
+  --dur-base: 200ms;   /* menus, popovers */
+  --dur-slow: 360ms;   /* entrances, dialogs */
+  --press-scale: 0.98;
+
+  /* ---- Layers ---- */
+  --z-header: 10;
+  --z-sticky: 20;
+  --z-overlay: 50;
+  --z-toast: 60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --press-scale: 1;
+  }
+}
