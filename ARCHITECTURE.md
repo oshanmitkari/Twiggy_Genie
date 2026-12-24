@@ -38,21 +38,29 @@ page shows up in Genie's cart panel and the other way round, because both end up
 
 ### Web app (`frontend/src`)
 
-React 19 + Vite, plain CSS, no UI library. Pages talk to the REST API; only the Genie tab talks to the agent.
+React 19 + Vite, plain CSS, Motion for React for animation, no UI library. Pages talk to the REST API; only the Genie
+tab talks to the agent. Voice uses only browser APIs, so it adds nothing to the backend.
 
 | File | Role |
 |---|---|
 | `App.jsx` | Session, hash router (`#/`, `#/r/:id`, `#/cart`, `#/orders`, `#/genie`, `#/profile`), app shell: top bar on desktop (nav, cart button with count and total, profile with safety line), bottom tab bar on phones, skip link. The Genie view stays mounted (hidden) so a conversation survives switching tabs |
 | `Auth.jsx` | Log in / sign up tabs, demo session; `ProfileFields` (diet, allergies, city, budget, address) shared with the Profile page |
-| `Browse.jsx` | City, search (debounced), cuisine chips and filters → `GET /api/restaurants`; skeleton cards on first load, dimmed results while filters change, retry on error |
-| `Restaurant.jsx` | `GET /api/restaurants/:id/menu`; safe dishes first, unsafe ones collapsed with the reason; Add then a − / + stepper (`QtyStepper`, reused by the cart) via `/api/cart`; "Start a new cart?" dialog on `cart_restaurant_mismatch` |
-| `CartPage.jsx` | Cart, `POST /api/orders/preview` → confirmation dialog → `POST /api/orders` with the `confirmation_id`; ₹2,000 checkbox; a countdown from the preview's `expires_at`; re-previews when the confirmation is expired, used or no longer matches the cart, and says why |
+| `Browse.jsx` | Hero with the Genie mascot and voice search; city, search (debounced), photo cuisine chips and filters → `GET /api/restaurants`; skeleton cards on first load, dimmed results while filters change, retry on error |
+| `Restaurant.jsx` | `GET /api/restaurants/:id/menu`; cuisine photo banner; safe dishes first, unsafe ones collapsed with the reason; Add then a − / + stepper (`QtyStepper`, reused by the cart) via `/api/cart`; "Start a new cart?" dialog on `cart_restaurant_mismatch` |
+| `CartPage.jsx` | Cart (restaurant photo via `GET /api/restaurants/:id`, animated lines and totals), `POST /api/orders/preview` → confirmation dialog → `POST /api/orders` with the `confirmation_id`; ₹2,000 checkbox; a countdown from the preview's `expires_at`; re-previews when the confirmation is expired, used or no longer matches the cart, and says why |
 | `Orders.jsx` | Orders list and cards (detailed on the page, compact in the Genie panel) with a five-step tracker built from `timeline`; polls every 5 s while an order is in progress; cancel through a confirmation dialog |
 | `Profile.jsx` | Settings summary, Account / Food profile / Delivery sections, save bar that compares against the saved profile (`PUT /api/profile`), log out |
-| `Chat.jsx`, `CartPanel.jsx` | Genie chat over SSE: live status from the running tool, a tool trace in plain words, confirm buttons when `done.awaiting_confirmation`; side panel with the live cart and recent orders, folded into one bar on phones |
+| `Chat.jsx`, `CartPanel.jsx` | Genie chat over SSE: live status from the running tool, a tool trace in plain words, confirm buttons when `done.awaiting_confirmation`; voice in and out (below); side panel with the live cart and recent orders, folded into one bar on phones |
+| `GenieCards.jsx` | Under a reply: cards for the dishes it names, taken from that reply's `get_menu` results (safe dishes only, one per name), with Add via `POST /api/cart/items`; while awaiting confirmation, an order summary built from the `preview_order` result |
+| `voice.js`, `VoiceOrb.jsx` | `useSpeechInput` (Web Speech API recognition, `en-IN` / `hi-IN`), `useMicLevel` (getUserMedia + AnalyserNode, only to draw the waveform), `useSpeechOutput` (speechSynthesis, Indian voice when available); the mic orb (idle / listening / working / speaking) and waveform |
 | `ui/` | Shared components: `Button`, `Badge`, `Alert`, `Dialog` (focus kept inside, Escape, focus returned), `Spinner`, `Skeleton`, `EmptyState`, `VegMark`, `Icon` (inline Lucide paths), `Logo` |
 | `styles/tokens.css`, `base.css`, `components.css`, `styles.css` | Design tokens → base type → component styles → page layouts, loaded in that order from `main.jsx` |
 | `main.jsx` | Error boundary: a render error shows Reload / Log out instead of a blank page |
+
+**Voice flow.** Speech is turned into text in the browser and then goes through the same `/api/chat` path as typed
+text, so every server check still applies. A spoken message is sent after a pause, except while
+`awaiting_confirmation` is true: then the words only fill the input, so a misheard "yes" can't confirm an order.
+Replies to spoken messages (or all replies, with Read aloud on) are spoken once the stream ends.
 
 The UI never decides safety on its own: "Not suitable for you" comes from the server's `safe_for_user` flag, and
 the checkout dialog only displays what `preview` returned. Removing the UI checks would not let an unsafe order
@@ -163,13 +171,16 @@ blocked.
 | Hand-written tool loop | Agent framework | Every step is visible and testable; the confirmation gate sits exactly where tool calls are executed |
 | Search filters by profile safety | Return everything and let the model choose | Fewer tokens and fewer chances for the model to suggest an unsafe dish |
 | Conversation state in memory (LRU) | DB-backed conversations | Fine for one instance; a restart loses chat history but never orders or carts |
-| Gemini free tier, small model + fallbacks | Larger paid model | Cost $0; the adapter retries on quota/overload, honours `retryDelay` and falls back. Latency (p95 ≈ 28 s per turn in the live evals) is the price |
+| Gemini free tier, small model + fallbacks | Larger paid model | Cost $0; the adapter retries on quota/overload, honours `retryDelay` and falls back. Latency (p95 ≈ 24 s per turn in the live evals) is the price |
 | Order status computed from timestamps | Background worker | No scheduler to run or keep alive; `SIM_SPEED` speeds it up for demos |
 | Hash routing, plain `fetch` | React Router, a data library | No extra dependencies; the static build works from FastAPI with no server-side route config |
 | Polling active orders every few seconds | WebSockets / SSE for order status | Status is computed on read anyway; polling stops once nothing is in progress |
 | Word-list language detection | Ask the LLM to detect | Free, instant and deterministic, and the confirmation gate needs the same Hinglish yes/no words anyway |
 | Plain CSS with design tokens and a few small components | A component library (Astryx, MUI, Tailwind UI) | No extra runtime or global reset to fight; the bundle stays small and every page follows one set of tokens. Costs more hand-written CSS |
-| Inline SVG icons (a handful of Lucide paths) | An icon package | Only the ~30 icons used ship, with no dependency |
+| Inline SVG icons (a handful of Lucide paths) | An icon package | Only the ~45 icons used ship, with no dependency |
+| Browser speech APIs | A cloud speech-to-text / text-to-speech service | Free, no keys and no audio through our server; costs: no Firefox support, and voice quality depends on the device |
+| Motion for React (one dependency) | CSS only | Shared-layout nav highlight, exit animations and list changes are hard in plain CSS; `MotionConfig reducedMotion="user"` turns it off for people who ask for less motion |
+| One photo per cuisine (Unsplash) | Per-dish photos | The dataset has no images; cuisine photos are honest illustrations and keep the bundle small (8 images, ~0.7 MB) |
 
 ## 7. Limits and known gaps
 
@@ -184,5 +195,7 @@ blocked.
 - The UI is tested in headless Chrome (page tests, the full ordering flow, an axe WCAG 2.1 AA scan of every page,
   keyboard and high-contrast checks) and by hand on a laptop and a phone; it has not been tested with a real screen
   reader.
+- Voice: the automated test fakes the browser's speech APIs (headless Chrome has no microphone); real recognition was
+  checked by hand. Firefox has no speech recognition, so the mic is hidden there and typing remains.
 - The dataset can't satisfy some intents (no biryani in Delhi or Pune, no "Spice House 7"); Genie says so and
   offers alternatives, and the evals count those as failures rather than hiding them.
