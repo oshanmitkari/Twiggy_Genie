@@ -166,7 +166,7 @@ export default function App() {
           )}
         </AnimatePresence>
         <div className="layout" hidden={route.page !== "genie"}>
-          <Chat user={user} onCart={setCart} onOrderChange={bump} />
+          <Chat user={user} cart={cart} onCart={setCart} onOrderChange={bump} />
           <CartPanel cart={cart} refreshKey={ordersKey} />
         </div>
       </main>
