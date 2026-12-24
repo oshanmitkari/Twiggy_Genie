@@ -73,3 +73,11 @@ export function currentRoute() {
   return { page: parts[0] || "home", id: parts[1] || null };
 }
 export const go = (path) => { location.hash = path; };
+
+// One stock photo per cuisine (Unsplash licence, credits in README). The dataset has no dish photos,
+// so a dish or restaurant shows its cuisine's photo.
+const CUISINE_SLUG = {
+  "South Indian": "south-indian", "North Indian": "north-indian", Chinese: "chinese", Biryani: "biryani",
+  "Street Food": "street-food", Healthy: "healthy", Seafood: "seafood", Desserts: "desserts",
+};
+export const cuisineImg = (c) => (CUISINE_SLUG[c] ? `/img/cuisine/${CUISINE_SLUG[c]}.webp` : "/img/hero-thali.webp");

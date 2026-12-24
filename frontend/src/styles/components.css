@@ -44,12 +44,14 @@ button:focus-visible { outline: var(--focus-outline); outline-offset: var(--focu
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 button.primary {
-  --btn-bg: var(--color-brand);
-  --btn-bg-hover: var(--color-brand-hover);
+  --btn-bg: var(--gradient-brand);
+  --btn-bg-hover: var(--gradient-brand-hover);
   --btn-fg: var(--color-on-brand);
+  background-color: var(--color-brand); /* contrast checkers read this; the gradient never gets lighter */
   font-weight: var(--weight-semibold);
-  box-shadow: var(--shadow-xs);
+  box-shadow: 0 1px 2px rgba(120, 40, 6, 0.2), 0 6px 16px -4px var(--color-brand-glow);
 }
+button.primary:hover:not(:disabled) { box-shadow: 0 1px 2px rgba(120, 40, 6, 0.2), 0 10px 22px -6px var(--color-brand-glow); }
 button.primary:active:not(:disabled) { background: var(--color-brand-pressed); }
 
 button.secondary {
@@ -174,7 +176,7 @@ legend { padding: 0; margin-bottom: var(--space-2); font-size: var(--text-sm); f
 }
 .input-affix > span[aria-hidden] + input { padding-left: var(--space-8); }
 .input-affix.end input { padding-right: 72px; }
-.input-affix.end > button { position: absolute; right: var(--space-1); }
+.input-affix.end > button { position: absolute; right: var(--space-1); top: 50%; transform: translateY(-50%); }
 
 /* Radio choices drawn as pills (one of several) */
 .choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -298,10 +300,15 @@ button.nav {
   min-height: 36px; padding: 0 var(--space-3);
   font-size: var(--text-md); font-weight: var(--weight-medium);
 }
+button.nav { position: relative; isolation: isolate; }
 button.nav.active, button.nav[aria-current="page"] {
-  --btn-bg: var(--color-brand-soft);
-  --btn-bg-hover: var(--color-brand-soft);
+  --btn-bg-hover: transparent;
   --btn-fg: var(--color-brand-text);
+}
+/* the active pill slides between nav items (motion layoutId) */
+.nav-pill {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: var(--color-brand-soft); box-shadow: inset 0 0 0 1px rgba(194, 65, 12, 0.14);
 }
 .breadcrumb { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); color: var(--color-text-muted); }
 .count-pill {

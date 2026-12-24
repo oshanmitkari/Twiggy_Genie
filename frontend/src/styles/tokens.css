@@ -17,17 +17,17 @@
   color-scheme: light;
 
   /* ---- Neutrals (warm ramp) ---- */
-  --color-bg: #f8f6f2;             /* page */
-  --color-surface: #ffffff;        /* cards, header, dialogs */
-  --color-surface-raised: #f3efe8; /* hover rows, chips, inputs at rest */
-  --color-surface-sunken: #ece7df; /* pressed, tracks, skeletons */
+  --color-bg: #fbf5ec;             /* page: warm cream */
+  --color-surface: #fffdf9;        /* cards, header, dialogs */
+  --color-surface-raised: #f8efe2; /* hover rows, chips, inputs at rest */
+  --color-surface-sunken: #f0e4d3; /* pressed, tracks, skeletons */
   --color-text: #1f1b16;
   --color-text-secondary: #5e554a;
   --color-text-muted: #736a5e;
   --color-text-inverse: #ffffff;
   --color-inverse: #1f1b16;        /* dark bars (cart bar, user bubble) */
-  --color-border: rgba(31, 27, 22, 0.1);
-  --color-border-strong: rgba(31, 27, 22, 0.18);
+  --color-border: rgba(110, 62, 24, 0.12);
+  --color-border-strong: rgba(110, 62, 24, 0.22);
   --color-overlay: rgba(23, 20, 16, 0.45);
 
   /* ---- Brand: saffron (primary) ---- */
@@ -38,6 +38,13 @@
   --color-brand-soft-hover: #f7e0d2;
   --color-brand-text: #b03a0b;     /* brand used as ink on light surfaces */
   --color-on-brand: #ffffff;
+
+  /* buttons and highlights: a burnt-orange gradient whose lightest stop still gives white text 5.2:1 */
+  --gradient-brand: linear-gradient(135deg, #c2410c 0%, #a8360a 100%);
+  --gradient-brand-hover: linear-gradient(135deg, #ad3a0a 0%, #8f2f08 100%);
+  --color-brand-glow: rgba(234, 88, 12, 0.28); /* decorative only, never behind text */
+  --gradient-hero: radial-gradient(120% 90% at 85% 10%, #fde6cf 0%, rgba(253, 230, 207, 0) 60%),
+                   radial-gradient(80% 70% at 0% 100%, #fbe9d6 0%, rgba(251, 233, 214, 0) 65%);
 
   /* ---- Secondary: curry leaf ---- */
   --color-secondary: #2e6b47;
@@ -107,15 +114,15 @@
   --radius-xs: 4px;    /* veg mark, keycaps */
   --radius-sm: 6px;    /* tags, small buttons */
   --radius-md: 10px;   /* buttons, inputs, rows */
-  --radius-lg: 14px;   /* cards */
-  --radius-xl: 20px;   /* dialogs, panels */
+  --radius-lg: 18px;   /* cards */
+  --radius-xl: 24px;   /* dialogs, panels */
   --radius-pill: 999px;
 
   /* ---- Elevation (neutral, warm-tinted, small) ---- */
-  --shadow-xs: 0 1px 2px rgba(31, 27, 22, 0.05);
-  --shadow-sm: 0 1px 3px rgba(31, 27, 22, 0.07), 0 1px 2px rgba(31, 27, 22, 0.04);
-  --shadow-md: 0 8px 24px rgba(31, 27, 22, 0.08);
-  --shadow-lg: 0 20px 48px rgba(31, 27, 22, 0.18);
+  --shadow-xs: 0 1px 2px rgba(92, 48, 16, 0.06);
+  --shadow-sm: 0 1px 2px rgba(92, 48, 16, 0.05), 0 4px 14px rgba(92, 48, 16, 0.07);
+  --shadow-md: 0 2px 6px rgba(92, 48, 16, 0.05), 0 14px 32px rgba(92, 48, 16, 0.11);
+  --shadow-lg: 0 24px 60px rgba(70, 34, 10, 0.22);
 
   /* ---- Focus ---- */
   --focus-color: #c2410c;

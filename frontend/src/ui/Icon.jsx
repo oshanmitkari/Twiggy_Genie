@@ -34,6 +34,18 @@ const PATHS = {
   filter: <path d="M22 3H2l8 9.5V19l4 2v-8.5Z" />,
   shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" /><path d="m9 12 2 2 4-4" /></>,
   wand: <><path d="m15 4-11 11 5 5 11-11Z" /><path d="m12 7 5 5" /><path d="M19 2v3" /><path d="M17.5 3.5h3" /></>,
+  mail: <><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></>,
+  lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
+  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+  "eye-off": <><path d="M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.2" /><path d="M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="m2 2 20 20" /></>,
+  "arrow-right": <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>,
+  mic: <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M19 10v1a7 7 0 0 1-14 0v-1" /><path d="M12 18v4" /></>,
+  "mic-off": <><path d="m2 2 20 20" /><path d="M18.9 13.9A7 7 0 0 0 19 11v-1" /><path d="M5 10v1a7 7 0 0 0 12 4.9" /><path d="M15 9.3V5a3 3 0 0 0-5.7-1.3" /><path d="M9 9v2a3 3 0 0 0 5.1 2.1" /><path d="M12 18v4" /></>,
+  volume: <><path d="M11 5 6 9H2v6h4l5 4Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" /></>,
+  "volume-off": <><path d="M11 5 6 9H2v6h4l5 4Z" /><path d="m22 9-6 6" /><path d="m16 9 6 6" /></>,
+  stop: <rect x="6" y="6" width="12" height="12" rx="2" />,
+  waves: <><path d="M2 10v4" /><path d="M6 6v12" /><path d="M10 3v18" /><path d="M14 8v8" /><path d="M18 5v14" /><path d="M22 10v4" /></>,
+  heart: <path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z" />,
 };
 
 export const ICON_NAMES = Object.keys(PATHS);

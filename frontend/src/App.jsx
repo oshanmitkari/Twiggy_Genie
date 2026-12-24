@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Auth from "./Auth.jsx";
 import Browse from "./Browse.jsx";
 import CartPage from "./CartPage.jsx";
@@ -22,6 +23,9 @@ const NAV = [
 ];
 // Phones get a bottom tab bar with the profile as a fourth tab.
 const TABS = [...NAV, ["profile", "/profile", "Profile", "user", ["profile"]]];
+
+// spring used by the sliding nav indicators
+const PILL = { type: "spring", stiffness: 460, damping: 36 };
 
 const initials = (name = "") =>
   name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || "").join("") || "?";
@@ -108,6 +112,7 @@ export default function App() {
   const count = cart?.item_count || 0;
   const isCurrent = (routes) => routes.includes(route.page);
   return (
+    <MotionConfig reducedMotion="user">
     <div className={`app ${route.page === "genie" ? "full" : ""}`}>
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>
         Skip to content
@@ -121,6 +126,7 @@ export default function App() {
             {NAV.map(([key, path, label, icon, routes]) => (
               <button key={key} className={`nav ${isCurrent(routes) ? "active" : ""}`}
                       aria-current={isCurrent(routes) ? "page" : undefined} onClick={() => go(path)}>
+                {isCurrent(routes) && <motion.span layoutId="nav-pill" className="nav-pill" transition={PILL} aria-hidden="true" />}
                 <Icon name={icon} size={18} />
                 {label}
               </button>
@@ -132,7 +138,9 @@ export default function App() {
               <Icon name="cart" size={18} />
               <span className="cartbtn-label">Cart</span>
               {count ? <>
-                <span className="sr-only">, </span><b className="count-pill">{count}</b>
+                <span className="sr-only">, </span>
+                <motion.b key={count} className="count-pill" initial={{ scale: 0.5 }} animate={{ scale: 1 }}
+                          transition={{ type: "spring", stiffness: 600, damping: 18 }}>{count}</motion.b>
                 <span className="sr-only"> item{count > 1 ? "s" : ""}, </span><span className="cartbtn-total">{rupees(cart.total)}</span>
               </> : <span className="sr-only">, empty</span>}
             </button>
@@ -148,7 +156,15 @@ export default function App() {
         </div>
       </header>
       <main id="main" className="content" tabIndex={-1}>
-        {page}
+        <AnimatePresence mode="wait" initial={false}>
+          {page && (
+            <motion.div key={route.page + (route.id || "")} className="page-anim"
+                        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+              {page}
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div className="layout" hidden={route.page !== "genie"}>
           <Chat user={user} onCart={setCart} onOrderChange={bump} />
           <CartPanel cart={cart} refreshKey={ordersKey} />
@@ -158,11 +174,13 @@ export default function App() {
         {TABS.map(([key, path, label, icon, routes]) => (
           <button key={key} className={`tab ${isCurrent(routes) ? "active" : ""}`}
                   aria-current={isCurrent(routes) ? "page" : undefined} onClick={() => go(path)}>
+            {isCurrent(routes) && <motion.span layoutId="tab-pill" className="tab-pill" transition={PILL} aria-hidden="true" />}
             <Icon name={icon} size={20} />
             <span>{label}</span>
           </button>
         ))}
       </nav>
     </div>
+    </MotionConfig>
   );
 }

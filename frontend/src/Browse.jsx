@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { CITIES, CUISINES, api, go, rupees } from "./api.js";
+import { motion } from "motion/react";
+import { CITIES, CUISINES, api, cuisineImg, go, rupees } from "./api.js";
 import { Alert, Button, EmptyState, Icon } from "./ui/index.jsx";
+import { canListen, useSpeechInput } from "./voice.js";
 
 const DIET_LABEL = { veg: "veg", jain: "Jain", eggetarian: "eggetarian", nonveg: "non-veg" };
 const ALLERGEN = (a) => a.replace("_", " ");
@@ -10,20 +12,19 @@ const defaults = (user) => ({
   max_price: "", min_rating: "", max_eta_minutes: "", open_only: true,
 });
 
-function RestaurantCard({ r }) {
-  const tone = `c${Math.max(0, CUISINES.indexOf(r.cuisine)) % 8}`;
+function RestaurantCard({ r, i }) {
   return (
+    <motion.div className="rcard-wrap" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: Math.min(i, 11) * 0.04, ease: [0.22, 1, 0.36, 1] }}>
     <button className={`rcard ${r.is_open ? "" : "closed"}`} onClick={() => go(`/r/${r.id}`)}>
-      <div className={`rcard-art ${tone}`}>
+      <div className="rcard-photo">
+        <img src={cuisineImg(r.cuisine)} alt="" loading="lazy" />
         <span className="rcard-eta"><Icon name="clock" size={14} />{r.eta_minutes} min</span>
-        <span className="rcard-cuisine">{r.cuisine}</span>
+        <span className="rating-pill rcard-rating"><Icon name="star" size={12} /><span className="sr-only">rated </span>{r.rating}</span>
         {!r.is_open && <span className="rcard-closed">Closed now</span>}
       </div>
       <div className="rcard-body">
-        <div className="rcard-title">
-          <strong>{r.name}</strong>
-          <span className="rating-pill"><Icon name="star" size={12} /><span className="sr-only">rated </span>{r.rating}</span>
-        </div>
+        <strong className="rcard-name">{r.name}</strong>
         <div className="muted small rcard-meta">
           {r.cuisine} · from {rupees(r.min_price)}
           {!r.is_open && r.open_hours ? ` · opens ${r.open_hours.split("-")[0]}` : ""}
@@ -33,6 +34,7 @@ function RestaurantCard({ r }) {
         )}
       </div>
     </button>
+    </motion.div>
   );
 }
 
@@ -88,45 +90,66 @@ export default function Browse({ user }) {
   const list = data?.restaurants || [];
   const count = data?.total_matches ?? 0;
   const safety = [DIET_LABEL[user.diet] || user.diet, ...(user.allergens || []).map((a) => `no ${ALLERGEN(a)}`)].join(", ");
+  const voice = useSpeechInput({ onFinal: (text) => set("q", text.replace(/[.?!]+$/, "")) });
 
   return (
     <div className="page browse">
-      <header className="browse-head">
-        <h1 className="t-title">What would you like to eat?</h1>
-        <p className="browse-safety">
-          <Icon name="shield" size={16} />
-          <span>
-            Showing restaurants with dishes that suit you: <strong>{safety}</strong>{" "}
-            <button className="link inline" onClick={() => go("/profile")}>Edit</button>
-          </span>
-        </p>
-      </header>
-
-      <div className="searchbar" role="search">
-        <span className="searchbar-field">
-          <Icon name="search" size={18} />
-          <input value={f.q} onChange={(e) => set("q", e.target.value)} type="search"
-                 placeholder="Search a dish or restaurant, e.g. paneer, dosa, biryani" aria-label="Search dishes or restaurants" />
-          {f.q && (
-            <button type="button" className="plain icon-btn sm searchbar-clear" aria-label="Clear search" onClick={() => set("q", "")}>
-              <Icon name="x" size={16} />
-            </button>
-          )}
-        </span>
-        <span className="searchbar-city">
-          <Icon name="pin" size={16} />
-          <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="City">
-            {CITIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </span>
-      </div>
+      <section className="browse-hero">
+        <div className="browse-hero-text">
+          <h1 className="browse-title">Delicious food, <em>just a voice away</em></h1>
+          <p className="browse-lead">Tell Genie what you're craving, or explore top restaurants in {city}</p>
+          <div className="searchbar" role="search">
+            <span className="searchbar-field">
+              <Icon name="search" size={18} />
+              <input value={voice.listening ? voice.transcript : f.q} onChange={(e) => set("q", e.target.value)} type="search"
+                     placeholder={voice.listening ? "Listening…" : "Search dishes or restaurants"}
+                     aria-label="Search dishes or restaurants" />
+              {f.q && !voice.listening && (
+                <button type="button" className="plain icon-btn sm searchbar-clear" aria-label="Clear search" onClick={() => set("q", "")}>
+                  <Icon name="x" size={16} />
+                </button>
+              )}
+              {canListen && (
+                <button type="button" className={`searchbar-mic ${voice.listening ? "on" : ""}`}
+                        aria-label={voice.listening ? "Stop voice search" : "Search by voice"} aria-pressed={voice.listening}
+                        onClick={voice.listening ? voice.stop : voice.start}>
+                  <Icon name={voice.listening ? "stop" : "mic"} size={18} />
+                </button>
+              )}
+            </span>
+            <span className="searchbar-city">
+              <Icon name="pin" size={16} />
+              <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="City">
+                {CITIES.map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </span>
+          </div>
+          {voice.error && <p className="field-error browse-voice-error" role="alert">{voice.error}</p>}
+          <p className="browse-safety">
+            <Icon name="shield" size={16} />
+            <span>
+              Showing restaurants with dishes that suit you: <strong>{safety}</strong>{" "}
+              <button className="link inline" onClick={() => go("/profile")}>Edit</button>
+            </span>
+          </p>
+        </div>
+        <button type="button" className="browse-genie plain" onClick={() => go("/genie")}>
+          <span className="genie-bubble">Hello! What are you craving today?</span>
+          <span className="sr-only">Ask Genie</span>
+          <img className="genie-img" src="/img/genie.webp" alt="" width="360" height="303" />
+        </button>
+      </section>
 
       <div className="filters">
         <div className="chips chips-scroll" role="group" aria-label="Cuisine">
-          <button className={`chip ${f.cuisine === "" ? "on" : ""}`} aria-pressed={f.cuisine === ""} onClick={() => set("cuisine", "")}>All</button>
+          <button className={`chip cuisine-chip ${f.cuisine === "" ? "on" : ""}`} aria-pressed={f.cuisine === ""} onClick={() => set("cuisine", "")}>
+            <span className="cuisine-thumb all" aria-hidden="true"><Icon name="utensils" size={22} /></span>All
+          </button>
           {CUISINES.map((c) => (
-            <button key={c} className={`chip ${f.cuisine === c ? "on" : ""}`} aria-pressed={f.cuisine === c}
-                    onClick={() => set("cuisine", f.cuisine === c ? "" : c)}>{c}</button>
+            <button key={c} className={`chip cuisine-chip ${f.cuisine === c ? "on" : ""}`} aria-pressed={f.cuisine === c}
+                    onClick={() => set("cuisine", f.cuisine === c ? "" : c)}>
+              <img className="cuisine-thumb" src={cuisineImg(c)} alt="" loading="lazy" />{c}
+            </button>
           ))}
         </div>
         <div className="filter-row">
@@ -155,6 +178,7 @@ export default function Browse({ user }) {
       </div>
 
       <div className="results-bar" aria-live="polite">
+        <h2 className="results-title">{f.cuisine || "Top restaurants"}</h2>
         <span className="muted small">
           {!data && !error ? "Loading restaurants…" : `${count} restaurant${count === 1 ? "" : "s"} in ${city}`}
         </span>
@@ -171,7 +195,7 @@ export default function Browse({ user }) {
         <SkeletonGrid />
       ) : (
         <div className={`grid ${loading ? "is-updating" : ""}`} aria-busy={loading || undefined}>
-          {list.map((r) => <RestaurantCard key={r.id} r={r} />)}
+          {list.map((r, i) => <RestaurantCard key={r.id} r={r} i={i} />)}
         </div>
       )}
 

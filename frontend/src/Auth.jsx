@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import { useId, useState } from "react";
 import { ALLERGENS, CITIES, DIETS, api } from "./api.js";
 import { Alert, Button, Icon, VegMark } from "./ui/index.jsx";
@@ -152,12 +153,19 @@ export default function Auth({ onAuthed }) {
   return (
     <div className="auth-page">
       <aside className="auth-side">
-        <Logo size={40} />
-        <div className="auth-pitch">
-          <h2 className="t-display">Order food in plain words</h2>
-          <p>Tell Genie what you feel like, your budget and how fast you need it. It checks your diet and allergies on every dish before anything reaches your cart.</p>
+        <img className="auth-photo" src="/img/hero-thali.webp" alt="" />
+        <div className="auth-side-inner">
+          <Logo size={40} />
+          <motion.div className="auth-pitch" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
+            <h2 className="t-display">Your food partner, <em>powered by AI</em></h2>
+            <p>Say what you feel like, your budget and how fast you need it. Genie checks your diet and allergies on every dish before anything reaches your cart.</p>
+          </motion.div>
+          <motion.div className="auth-float" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.7, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}>
+            <Preview />
+          </motion.div>
         </div>
-        <Preview />
       </aside>
 
       <main className="auth-main">
@@ -169,8 +177,14 @@ export default function Auth({ onAuthed }) {
           </p>
 
           <div className="tabs" role="tablist" aria-label="Account">
-            <button type="button" role="tab" aria-selected={!signup} className={!signup ? "active" : ""} onClick={() => switchMode("login")}>Log in</button>
-            <button type="button" role="tab" aria-selected={signup} className={signup ? "active" : ""} onClick={() => switchMode("signup")}>Sign up</button>
+            {[["login", "Log in"], ["signup", "Sign up"]].map(([m, label]) => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? "active" : ""}
+                      onClick={() => switchMode(m)}>
+                {mode === m && <motion.span layoutId="auth-tab" className="tab-indicator" aria-hidden="true"
+                                            transition={{ type: "spring", stiffness: 460, damping: 36 }} />}
+                <span className="tab-label">{label}</span>
+              </button>
+            ))}
           </div>
 
           <form onSubmit={submit} className="auth-form">
@@ -183,18 +197,22 @@ export default function Auth({ onAuthed }) {
             )}
             <label>
               Email
-              <input required type="email" name="email" autoComplete="email" value={form.email}
-                     onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <span className="input-icon">
+                <Icon name="mail" size={18} />
+                <input required type="email" name="email" autoComplete="email" value={form.email} placeholder="you@example.com"
+                       onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              </span>
             </label>
             <label>
               Password
-              <span className="input-affix end">
+              <span className="input-affix end input-icon">
+                <Icon name="lock" size={18} />
                 <input required type={showPw ? "text" : "password"} name="password" minLength={6}
                        autoComplete={signup ? "new-password" : "current-password"} value={form.password}
                        onChange={(e) => setForm({ ...form, password: e.target.value })} />
                 <button type="button" className="plain sm pw-toggle" onClick={() => setShowPw((v) => !v)}
                         aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw}>
-                  {showPw ? "Hide" : "Show"}
+                  <Icon name={showPw ? "eye-off" : "eye"} size={18} />
                 </button>
               </span>
               {signup && <span className="field-hint">At least 6 characters</span>}
@@ -208,7 +226,7 @@ export default function Auth({ onAuthed }) {
             )}
 
             {error && <Alert tone="danger">{error}</Alert>}
-            <Button type="submit" variant="primary" size="lg" block loading={busy === "form"} disabled={busy === "demo"}>
+            <Button type="submit" variant="primary" size="lg" block loading={busy === "form"} disabled={busy === "demo"} iconRight="arrow-right">
               {signup ? "Create account" : "Log in"}
             </Button>
           </form>

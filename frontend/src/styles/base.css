@@ -15,7 +15,7 @@ body {
   line-height: var(--leading-normal);
   font-weight: var(--weight-regular);
   color: var(--color-text);
-  background: var(--color-bg);
+  background: var(--gradient-hero) fixed, var(--color-bg);
   font-variant-numeric: tabular-nums; /* prices, totals and times line up */
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ALLERGEN_LABEL, CUISINES, api, go, rupees } from "./api.js";
+import { ALLERGEN_LABEL, api, cuisineImg, go, rupees } from "./api.js";
 import { Alert, Button, Dialog, EmptyState, Icon, Skeleton, VegMark } from "./ui/index.jsx";
 
 // The API's reason names the dish id, e.g. "Egg Fried Rice (D2276) is egg; …"; people don't need the id.
@@ -30,9 +30,9 @@ export function QtyStepper({ qty, onChange, busy, name }) {
   );
 }
 
-function DishRow({ d, qty, closed, busy, onAdd, onQty }) {
+function DishRow({ d, qty, closed, busy, onAdd, onQty, i = 0 }) {
   return (
-    <div className="dish">
+    <div className="dish" style={{ "--i": Math.min(i, 14) }}>
       <div className="dish-info">
         <div className="dish-name">
           <VegMark type={d.veg_type} />
@@ -148,7 +148,6 @@ export default function Restaurant({ id, cart, onCart }) {
 
   const r = menu.restaurant;
   const cartHere = cart?.restaurant_id === r.id ? cart : null;
-  const tone = `c${Math.max(0, CUISINES.indexOf(r.cuisine)) % 8}`;
   const filtering = q.trim() || vegOnly;
 
   return (
@@ -156,8 +155,9 @@ export default function Restaurant({ id, cart, onCart }) {
       {back}
 
       <header className="rhead card">
-        <div className={`rhead-art rcard-art ${tone}`} aria-hidden="true">
-          <span className="rcard-cuisine">{r.cuisine}</span>
+        <div className="rhead-photo" aria-hidden="true">
+          <img src={cuisineImg(r.cuisine)} alt="" />
+          <span className="rhead-cuisine">{r.cuisine}</span>
         </div>
         <div className="rhead-main">
           <h1>{r.name}</h1>
@@ -195,8 +195,8 @@ export default function Restaurant({ id, cart, onCart }) {
         </h2>
         {safe.length > 0 ? (
           <div className="menu-list card">
-            {safe.map((d) => (
-              <DishRow key={d.id} d={d} qty={qtyOf(d.id)} closed={!r.is_open} busy={busy === d.id}
+            {safe.map((d, i) => (
+              <DishRow key={d.id} i={i} d={d} qty={qtyOf(d.id)} closed={!r.is_open} busy={busy === d.id}
                        onAdd={() => add(d)} onQty={(n) => setQty(d, n)} />
             ))}
           </div>
