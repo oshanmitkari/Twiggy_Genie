@@ -1,18 +1,18 @@
 // Voice in and out, using only what the browser provides (no backend, no extra quota).
 //   Speech to text: Web Speech API SpeechRecognition (Chrome, Edge, Safari; not Firefox).
 //     Chrome sends the audio to Google's speech service to turn it into text.
-//   Microphone level: getUserMedia + AnalyserNode, only to drive the waveform; nothing is recorded or sent.
-//   Text to speech: speechSynthesis with an Indian English or Hindi voice when the device has one.
+//   One recognition language for everyone: en-IN (Indian English), which also writes Hinglish in Roman letters;
+//   the agent understands English, Hinglish and Hindi alike.
+//   We don't open a second microphone stream for the waveform: on Android Chrome that can stop recognition
+//   from hearing anything. The waveform reacts to the recogniser's own "speech started/ended" events instead.
+//   Text to speech: speechSynthesis; a reply in Devanagari gets a Hindi voice, anything else an Indian English one.
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const Recognition = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 export const canListen = Boolean(Recognition);
 export const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 
-export const VOICE_LANGS = [
-  ["en-IN", "English"],
-  ["hi-IN", "हिन्दी"],
-];
+const LISTEN_LANG = "en-IN";
 
 const MESSAGES = {
   "not-allowed": "Microphone access is blocked. Allow it in the browser's site settings, or type instead.",
@@ -25,10 +25,12 @@ const MESSAGES = {
 /**
  * Speech to text.
  *   onFinal(text)  called once when the user stops speaking (after a short pause)
- * Returns { listening, transcript (live words), error, start, stop, cancel }.
+ * Returns { listening, hearing (speech detected right now), transcript (live words), error, start, stop, cancel }.
  */
-export function useSpeechInput({ lang = "en-IN", onFinal } = {}) {
+export function useSpeechInput({ onFinal } = {}) {
   const [listening, setListening] = useState(false);
+  const [hearing, setHearing] = useState(false);
+  const lastHeard = useRef("");
   const [transcript, setTranscript] = useState("");
   const [error, setError] = useState("");
   const rec = useRef(null);
@@ -51,15 +53,18 @@ export function useSpeechInput({ lang = "en-IN", onFinal } = {}) {
     if (canSpeak) window.speechSynthesis.cancel(); // don't transcribe Genie's own voice
     rec.current?.abort();
     const r = new Recognition();
-    r.lang = lang;
+    r.lang = LISTEN_LANG;
     r.interimResults = true;
     r.continuous = false; // ends by itself after a pause
     r.maxAlternatives = 1;
     finalText.current = "";
+    lastHeard.current = "";
     cancelled.current = false;
     setTranscript("");
     setError("");
     r.onstart = () => setListening(true);
+    r.onspeechstart = () => setHearing(true);
+    r.onspeechend = () => setHearing(false);
     r.onresult = (e) => {
       let interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -67,15 +72,18 @@ export function useSpeechInput({ lang = "en-IN", onFinal } = {}) {
         if (e.results[i].isFinal) finalText.current += t;
         else interim += t;
       }
-      setTranscript((finalText.current + interim).trim());
+      lastHeard.current = (finalText.current + interim).trim();
+      setTranscript(lastHeard.current);
     };
     r.onerror = (e) => {
       if (e.error !== "aborted") setError(MESSAGES[e.error] || "Voice input stopped. You can type instead.");
     };
     r.onend = () => {
       setListening(false);
+      setHearing(false);
       rec.current = null;
-      const text = finalText.current.trim();
+      // mobile Chrome can end without marking anything final: use the last words it showed
+      const text = finalText.current.trim() || lastHeard.current;
       if (text && !cancelled.current) onFinalRef.current?.(text);
     };
     rec.current = r;
@@ -84,51 +92,10 @@ export function useSpeechInput({ lang = "en-IN", onFinal } = {}) {
     } catch {
       setError("Voice input couldn't start. Try again.");
     }
-  }, [lang]);
+  }, []);
 
   useEffect(() => () => rec.current?.abort(), []);
-  return { listening, transcript, error, start, stop, cancel, clearError: () => setError("") };
-}
-
-/**
- * Live microphone level (0..1) while `active`, for the waveform.
- * Returns null when the level isn't available (permission, no device); callers then animate gently instead.
- */
-export function useMicLevel(active) {
-  const [level, setLevel] = useState(null);
-  useEffect(() => {
-    if (!active || !navigator.mediaDevices?.getUserMedia) return undefined;
-    let stream, ctx, raf, stopped = false;
-    (async () => {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (stopped) return stream.getTracks().forEach((t) => t.stop());
-        ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
-        ctx.createMediaStreamSource(stream).connect(analyser);
-        const data = new Uint8Array(analyser.frequencyBinCount);
-        const tick = () => {
-          analyser.getByteTimeDomainData(data);
-          let sum = 0;
-          for (const v of data) sum += ((v - 128) / 128) ** 2;
-          setLevel(Math.min(1, Math.sqrt(sum / data.length) * 4));
-          raf = requestAnimationFrame(tick);
-        };
-        tick();
-      } catch {
-        setLevel(null);
-      }
-    })();
-    return () => {
-      stopped = true;
-      cancelAnimationFrame(raf);
-      stream?.getTracks().forEach((t) => t.stop());
-      ctx?.close();
-      setLevel(null);
-    };
-  }, [active]);
-  return level;
+  return { listening, hearing, transcript, error, start, stop, cancel, clearError: () => setError("") };
 }
 
 // Text that reads badly aloud: markdown marks, ids like (R092) / D1234, the ₹ sign.
@@ -149,7 +116,7 @@ function pickVoice(lang) {
 }
 
 /** Text to speech. Returns { speaking, speak(text), stop }. */
-export function useSpeechOutput(lang = "en-IN") {
+export function useSpeechOutput() {
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => {
     if (!canSpeak) return undefined;
@@ -164,7 +131,7 @@ export function useSpeechOutput(lang = "en-IN") {
     if (!canSpeak || !text) return;
     window.speechSynthesis.cancel();
     // Devanagari in the reply means Hindi, whatever the input language was
-    const l = /[\u0900-\u097F]/.test(text) ? "hi-IN" : lang;
+    const l = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
     const u = new SpeechSynthesisUtterance(forSpeech(text));
     u.lang = l;
     const v = pickVoice(l);
@@ -174,6 +141,6 @@ export function useSpeechOutput(lang = "en-IN") {
     u.onend = () => setSpeaking(false);
     u.onerror = () => setSpeaking(false);
     window.speechSynthesis.speak(u);
-  }, [lang]);
+  }, []);
   return { speaking, speak, stop };
 }

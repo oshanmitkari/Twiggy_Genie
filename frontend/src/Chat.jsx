@@ -5,7 +5,7 @@ import { LogoMark } from "./ui/Logo.jsx";
 import { Alert, Button, Icon, Spinner } from "./ui/index.jsx";
 import { DishCards, OrderSummary, lastPreview, pickDishes } from "./GenieCards.jsx";
 import VoiceOrb, { Waveform } from "./VoiceOrb.jsx";
-import { VOICE_LANGS, canListen, canSpeak, useMicLevel, useSpeechInput, useSpeechOutput } from "./voice.js";
+import { canListen, canSpeak, useSpeechInput, useSpeechOutput } from "./voice.js";
 
 const SUGGESTIONS = [
   ["flame", "Something spicy under ₹300 that arrives in 30 minutes"],
@@ -102,7 +102,6 @@ export default function Chat({ user, cart, onCart, onOrderChange }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [awaiting, setAwaiting] = useState(false);
-  const [lang, setLang] = useState(() => pref("twiggy_voice_lang", "en-IN"));
   const [readAloud, setReadAloud] = useState(() => pref("twiggy_read_aloud", "0") === "1");
   const [heardHint, setHeardHint] = useState(false);
   const convId = useRef(null);
@@ -114,9 +113,8 @@ export default function Chat({ user, cart, onCart, onOrderChange }) {
   const reply = useRef(""); // the reply streaming in, to read aloud when it is complete
   const failed = useRef(false);
 
-  const tts = useSpeechOutput(lang);
+  const tts = useSpeechOutput();
   const mic = useSpeechInput({
-    lang,
     onFinal: (text) => {
       // Never auto-send while Genie waits for "place the order?": a misheard word must not answer that.
       if (awaitingRef.current) {
@@ -128,18 +126,12 @@ export default function Chat({ user, cart, onCart, onOrderChange }) {
       }
     },
   });
-  const level = useMicLevel(mic.listening);
   const voiceState = mic.listening ? "listening" : busy ? "processing" : tts.speaking ? "speaking" : "idle";
 
   function onOrb() {
     if (mic.listening) mic.stop();
     else if (tts.speaking) tts.stop();
     else mic.start();
-  }
-
-  function changeLang(v) {
-    setLang(v);
-    localStorage.setItem("twiggy_voice_lang", v);
   }
 
   function toggleReadAloud() {
@@ -241,14 +233,6 @@ export default function Chat({ user, cart, onCart, onOrderChange }) {
           )}
         </div>
         <div className="chat-tools">
-          {canListen && (
-            <label className="lang-select">
-              <span className="sr-only">Voice language</span>
-              <select value={lang} onChange={(e) => changeLang(e.target.value)}>
-                {VOICE_LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </label>
-          )}
           {canSpeak && (
             <Button variant="ghost" size="sm" icon={readAloud ? "volume" : "volume-off"} aria-pressed={readAloud}
                     onClick={toggleReadAloud} title="Read every reply aloud">
@@ -280,7 +264,7 @@ export default function Chat({ user, cart, onCart, onOrderChange }) {
                 <div className="intro-voice-text" aria-live="polite">
                   {mic.listening ? (
                     <>
-                      <Waveform level={level} />
+                      <Waveform hearing={mic.hearing} />
                       <span className="intro-voice-live">{mic.transcript || "Listening…"}</span>
                     </>
                   ) : (
@@ -352,7 +336,7 @@ export default function Chat({ user, cart, onCart, onOrderChange }) {
         {messages.length > 0 && (mic.listening || tts.speaking) && (
           <motion.div className={`voice-bar is-${voiceState}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.18 }}>
-            <Waveform level={mic.listening ? level : null} />
+            <Waveform hearing={mic.listening && mic.hearing} />
             <span className="voice-bar-text" aria-live="polite">{voiceStatus}</span>
             {mic.listening ? (
               <Button size="sm" variant="ghost" onClick={mic.cancel}>Cancel</Button>

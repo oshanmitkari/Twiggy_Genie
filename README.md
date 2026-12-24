@@ -23,7 +23,7 @@ AI food ordering for Twiggy (6 Indian cities): a Commerce API, a remote MCP serv
 | M7 Deploy + docs | ✅ live on Render (Docker) with Render Postgres, ARCHITECTURE.md, README |
 | Web app | ✅ full ordering UI: browse, menus, cart & checkout, orders, profile, plus the Genie tab |
 | UI redesign | ✅ warm photo-led design with Motion animations, every page restyled, WCAG 2.1 AA scan clean on all pages (desktop and phone) |
-| Voice | ✅ speak to Genie and to restaurant search; replies read aloud (English and Hindi); see [Voice](#voice) |
+| Voice | ✅ speak to Genie and to restaurant search; one universal voice mode (English, Hinglish, Hindi replies read aloud); see [Voice](#voice) |
 | M8 Bonus | ✅ Hinglish (and Hindi) replies; see [Hinglish replies](#hinglish-replies-m8-bonus) |
 
 ## Run locally
@@ -153,14 +153,16 @@ menu marks unsafe is also refused to Genie, and the cart is shared between the p
 Ask Genie and restaurant search take speech, using only the browser (no extra backend or API quota):
 
 - **Speech to text:** the Web Speech API (Chrome, Edge, Safari; Firefox has none, so the mic buttons are hidden there).
-  Chrome sends the audio to Google's speech service to turn it into text. English (India) or Hindi, remembered per browser.
+  Chrome sends the audio to Google's speech service to turn it into text. One universal mode, no language picker:
+  recognition uses Indian English, which also writes Hinglish in Roman letters, and Genie understands all of it.
 - **Auto-send:** what you say is sent after a short pause, **except** while Genie is waiting for "place the order?".
   Then it only fills the message box, so a misheard word can never answer the confirmation; you send it or tap
   **Yes, place it**. The server-side confirmation gate applies either way.
 - **Text to speech:** replies to spoken questions are read aloud (Indian English or Hindi voice when the device has one);
   **Read aloud** reads every reply. Rupee amounts and dish ids are cleaned up for speech.
-- **States:** a mic with pulsing rings and a waveform from the live microphone level (the level is only used for drawing;
-  nothing is recorded); idle, listening, working and speaking each look different. Typing always works as a fallback,
+- **States:** a mic with pulsing rings and a waveform that gets livelier while the browser hears speech; idle,
+  listening, working and speaking each look different. No second microphone stream is opened (on Android Chrome that
+  can stop recognition), and if a phone ends a session without final words, the last words shown are sent. Typing always works as a fallback,
   and a blocked or missing microphone gets a plain message.
 
 Code: `frontend/src/voice.js` (hooks), `frontend/src/VoiceOrb.jsx` (mic and waveform), `frontend/src/GenieCards.jsx`

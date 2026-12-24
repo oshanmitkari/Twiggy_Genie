@@ -4,15 +4,11 @@ import { Icon, Spinner } from "./ui/index.jsx";
 
 const BARS = [0.45, 0.7, 0.55, 0.9, 0.65, 1, 0.75, 0.5, 0.85, 0.6, 0.95, 0.7, 0.5, 0.8, 0.55, 0.4];
 
-/** Bars that follow the microphone level; without a level they move on a gentle loop. */
-export function Waveform({ level, active = true, className = "" }) {
-  const live = level != null;
+/** Bars that move while listening or speaking, and move more while the browser hears speech. */
+export function Waveform({ hearing = false, active = true, className = "" }) {
   return (
-    <span className={`waveform ${active ? "on" : ""} ${live ? "live" : ""} ${className}`} aria-hidden="true">
-      {BARS.map((k, i) => (
-        <i key={i} style={live ? { transform: `scaleY(${Math.max(0.12, Math.min(1, level * k * 1.6 + 0.08))})` }
-                                : { animationDelay: `${(i % 8) * -0.11}s` }} />
-      ))}
+    <span className={`waveform ${active ? "on" : ""} ${hearing ? "hearing" : ""} ${className}`} aria-hidden="true">
+      {BARS.map((k, i) => <i key={i} style={{ animationDelay: `${(i % 8) * -0.11}s`, "--k": k }} />)}
     </span>
   );
 }
