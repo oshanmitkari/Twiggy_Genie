@@ -84,7 +84,8 @@ def place_order(db: Session, user: User, confirmation_id: str, acknowledge_over_
     order = Order(
         user_id=user.id, restaurant_id=cart.restaurant_id, status="PLACED", subtotal=conf.total,
         eta_minutes=conf.eta_minutes, prep_minutes=max(i.dish.prep_minutes for i in cart.items),
-        delivery_address=user.address, confirmation_id=conf.id, created_at=ts,
+        delivery_address=user.address, delivery_lat=user.lat, delivery_lng=user.lng,
+        confirmation_id=conf.id, created_at=ts,
         items=[OrderItem(dish_id=i.dish_id, name=i.dish.name, price=i.dish.price, quantity=i.quantity)
                for i in cart.items],
     )

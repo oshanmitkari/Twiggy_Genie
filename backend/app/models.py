@@ -112,6 +112,8 @@ class Order(Base):
     eta_minutes: Mapped[int] = mapped_column(Integer)
     prep_minutes: Mapped[int] = mapped_column(Integer, default=0)
     delivery_address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    delivery_lat: Mapped[float | None] = mapped_column(Float, nullable=True)  # the user's pin when ordered
+    delivery_lng: Mapped[float | None] = mapped_column(Float, nullable=True)
     confirmation_id: Mapped[str] = mapped_column(String(36))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

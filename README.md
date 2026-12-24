@@ -23,6 +23,7 @@ AI food ordering for Twiggy (6 Indian cities): a Commerce API, a remote MCP serv
 | M7 Deploy + docs | ✅ live on Render (Docker) with Render Postgres, ARCHITECTURE.md, README |
 | Web app | ✅ full ordering UI: browse, menus, cart & checkout, orders, profile, plus the Genie tab |
 | UI redesign | ✅ warm photo-led design with Motion animations, every page restyled, WCAG 2.1 AA scan clean on all pages (desktop and phone) |
+| Delivery map | ✅ live rider map on orders (OpenStreetMap + road routes) and a delivery pin in Profile; see [Delivery map](#delivery-map) |
 | Voice | ✅ speak to Genie and to restaurant search; one universal voice mode (English, Hinglish, Hindi replies read aloud); see [Voice](#voice) |
 | M8 Bonus | ✅ Hinglish (and Hindi) replies; see [Hinglish replies](#hinglish-replies-m8-bonus) |
 
@@ -147,6 +148,24 @@ On phones the top bar shrinks to the logo and cart, and a bottom tab bar holds R
 
 The pages call the REST API; Genie calls the MCP server. Both end up in the same `domain/` rules, so a dish the
 menu marks unsafe is also refused to Genie, and the cart is shared between the pages and Genie.
+
+### Delivery map
+
+In-progress orders show a map with the restaurant, your delivery spot, the road route and the rider.
+
+- **Your spot:** Profile → Delivery has a map: tap it, drag the pin, or **Use my location**. The pin is saved with
+  your profile (`lat`, `lng`), sets delivery times, and is copied onto each order when it is placed, so moving the pin
+  later doesn't move an order on its way. Without a pin the map uses your city centre and says so.
+- **Restaurants** use the coordinates from the dataset.
+- **Rider:** simulated like the order statuses. It waits at the restaurant until **On the way**, then moves along the
+  route in step with the time left to the expected delivery ("Rider on the way · 2.4 km · about 6 min"), and stops at
+  your door when delivered.
+- **Services:** map tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright) (attribution shown on the
+  map) and road routes from the public [OSRM](https://project-osrm.org) demo server, both requested by the browser,
+  no API key. A route is fetched once per order and kept for the session; if routing is down, a dashed straight line
+  is shown instead. The demo server is fine for a demo; a busy production app would host its own routing.
+- **Code:** `frontend/src/maps.js` (Leaflet setup, markers, routing, position along the route),
+  `LocationPicker.jsx`, `DeliveryMap.jsx`. Leaflet (~45 KB gzipped) loads only on Profile and Orders.
 
 ### Voice
 
@@ -387,7 +406,8 @@ All routes are under `/api`; send `Authorization: Bearer <token>`. Search and me
 | `GET/DELETE /cart` · `POST /cart/items` · `PATCH/DELETE /cart/items/{dish_id}` | one restaurant per cart; diet, allergen and closed checks on add |
 | `POST /orders/preview` | returns `confirmation_id` (5 min, single use, bound to the cart contents) |
 | `POST /orders` | `{confirmation_id, acknowledge_over_2000}` |
-| `GET /orders` · `GET /orders/{id}` · `POST /orders/{id}/cancel` | status derived from time × `SIM_SPEED` |
+| `GET /orders` · `GET /orders/{id}` · `POST /orders/{id}/cancel` | status derived from time × `SIM_SPEED`; each order has `map` (restaurant and delivery coordinates, `approximate` when no pin was saved) |
+| `GET/PUT /profile` | name, city, address, `lat`/`lng` (delivery pin; `null` removes it), diet, allergens, budget |
 
 Business-rule errors return `{"ok": false, "error": "<code>", "message": "..."}`. Codes: `diet`, `allergen`, `restaurant_closed`,
 `cart_restaurant_mismatch`, `cart_empty`, `invalid_confirmation`, `expired_confirmation`, `confirmation_used`, `cart_changed`,

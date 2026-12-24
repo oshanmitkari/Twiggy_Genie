@@ -80,7 +80,7 @@ export function ProfileFields({ value, onChange, parts = "all" }) {
 }
 
 export const profilePayload = (p) => ({
-  city: p.city, address: p.address || null, diet: p.diet, allergens: p.allergens,
+  city: p.city, address: p.address || null, lat: p.lat ?? null, lng: p.lng ?? null, diet: p.diet, allergens: p.allergens,
   budget: p.budget === "" || p.budget == null ? null : Number(p.budget),
 });
 

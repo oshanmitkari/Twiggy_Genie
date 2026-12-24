@@ -43,3 +43,23 @@ def init_db() -> None:
     from . import models  # noqa: F401  (register tables)
 
     Base.metadata.create_all(engine)
+    _add_missing_columns()
+
+
+# Columns added after the first deploy. create_all() makes new tables but never alters existing ones, so add
+# them here (nullable, no default) on both SQLite and Postgres. Idempotent.
+_LATER_COLUMNS = {"orders": {"delivery_lat": "FLOAT", "delivery_lng": "FLOAT"}}
+
+
+def _add_missing_columns() -> None:
+    from sqlalchemy import inspect, text
+
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table, cols in _LATER_COLUMNS.items():
+            if not insp.has_table(table):
+                continue
+            have = {c["name"] for c in insp.get_columns(table)}
+            for name, sql_type in cols.items():
+                if name not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))

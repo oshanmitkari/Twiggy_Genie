@@ -27,8 +27,8 @@ class RegisterIn(_ProfileFields):
     password: str = Field(min_length=6, max_length=128)
     city: str | None = None
     address: str | None = None
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
     diet: Diet = "nonveg"
     allergens: list[str] = Field(default_factory=list)
     budget: int | None = Field(default=None, ge=0)
@@ -43,8 +43,8 @@ class ProfileUpdateIn(_ProfileFields):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     city: str | None = None
     address: str | None = None
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
     diet: Diet | None = None
     allergens: list[str] | None = None
     budget: int | None = Field(default=None, ge=0)

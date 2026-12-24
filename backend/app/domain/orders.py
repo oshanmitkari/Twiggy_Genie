@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..models import Order, User
 from .errors import DomainError
+from .eta import CITY_CENTRES
 from .timeutil import as_utc, iso, now
 
 FLOW = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"]
@@ -56,7 +57,21 @@ def order_out(order: Order) -> dict:
         "expected_delivery_at": None if status == "CANCELLED" else iso(sched[-1][1]),
         "delivery_address": order.delivery_address, "placed_at": iso(order.created_at),
         "timeline": timeline, "can_cancel": status in CANCELLABLE,
+        "map": map_points(order),
     }
+
+
+def map_points(order: Order) -> dict | None:
+    """Restaurant and delivery spot for the order map. Without a saved pin the city centre stands in (approximate)."""
+    r = order.restaurant
+    if r is None:
+        return None
+    if order.delivery_lat is not None and order.delivery_lng is not None:
+        delivery = {"lat": order.delivery_lat, "lng": order.delivery_lng, "approximate": False}
+    else:
+        centre = CITY_CENTRES.get((r.city or "").strip().lower())
+        delivery = {"lat": centre[0], "lng": centre[1], "approximate": True} if centre else None
+    return {"restaurant": {"lat": r.lat, "lng": r.lng, "name": r.name}, "delivery": delivery}
 
 
 def _sync(db: Session, order: Order) -> None:

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { ALLERGEN_LABEL, DIET_LABEL, ProfileFields, profilePayload } from "./Auth.jsx";
 import { api, rupees } from "./api.js";
 import { Alert, Button, Icon } from "./ui/index.jsx";
 
+const LocationPicker = lazy(() => import("./LocationPicker.jsx")); // Leaflet loads only here and on orders
 const fromUser = (u) => ({ ...u, budget: u.budget ?? "", address: u.address ?? "", allergens: u.allergens || [] });
 const comparable = (p) => JSON.stringify({ name: p.name.trim(), ...profilePayload(p), allergens: [...p.allergens].sort() });
 const initials = (name = "") => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
@@ -73,6 +74,9 @@ export default function Profile({ user, onSaved, onLogout }) {
         <section className="card profile-section" aria-labelledby="pf-delivery">
           <h2 id="pf-delivery">Delivery</h2>
           <ProfileFields value={p} onChange={setP} parts="delivery" />
+          <Suspense fallback={<div className="locpick-map locpick-loading" aria-hidden="true" />}>
+            <LocationPicker lat={p.lat} lng={p.lng} city={p.city} onChange={(ll) => setP((x) => ({ ...x, ...ll }))} />
+          </Suspense>
         </section>
 
         <div className="profile-savebar" role="region" aria-label="Save changes">

@@ -188,3 +188,32 @@ def test_simultaneous_place_with_same_confirmation_only_one_wins(eval_user, monk
         b.close()
     with SessionLocal() as db:
         assert db.query(Order).filter(Order.confirmation_id == conf_id).count() == 1
+
+
+def test_order_map_uses_the_pin_saved_when_ordered(client, veg):
+    assert client.put("/api/profile", headers=veg, json={"lat": 12.95, "lng": 77.6}).status_code == 200
+    oid = _place(client, veg)
+    # moving the pin later must not move an order that was already placed
+    client.put("/api/profile", headers=veg, json={"lat": 13.1, "lng": 77.7})
+    m = client.get(f"/api/orders/{oid}", headers=veg).json()["map"]
+    assert m["delivery"] == {"lat": 12.95, "lng": 77.6, "approximate": False}
+    assert set(m["restaurant"]) == {"lat", "lng", "name"}
+
+
+def test_order_map_falls_back_to_city_centre(client, eval_user):
+    _, h = eval_user(diet="veg", city="Bengaluru")
+    oid = _place(client, h)
+    m = client.get(f"/api/orders/{oid}", headers=h).json()["map"]
+    assert m["delivery"]["approximate"] is True
+    assert (m["delivery"]["lat"], m["delivery"]["lng"]) == (12.9716, 77.5946)
+
+
+def test_profile_rejects_impossible_coordinates(client, veg):
+    assert client.put("/api/profile", headers=veg, json={"lat": 200, "lng": 77.6}).status_code == 422
+    assert client.put("/api/profile", headers=veg, json={"lat": 12.9, "lng": -500}).status_code == 422
+
+
+def test_later_columns_migration_is_idempotent():
+    from app.db import init_db
+    init_db()
+    init_db()  # second run finds the columns and does nothing

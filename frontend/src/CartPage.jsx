@@ -182,6 +182,12 @@ export default function CartPage({ user, cart, onCart, onOrderPlaced }) {
                 {user.address ? user.address : <>No delivery address yet. <button className="link inline" onClick={() => go("/profile")}>Add one</button></>}
               </span>
             </li>
+            {user.lat == null && (
+              <li>
+                <Icon name="pin" size={16} />
+                <span>No delivery pin yet. <button className="link inline" onClick={() => go("/profile")}>Set one</button> for exact delivery times and live rider tracking</span>
+              </li>
+            )}
             <li><Icon name="shield" size={16} />Every dish checked against your diet and allergies</li>
           </ul>
           {overBudget && <Alert tone="warning">This is above your budget of {rupees(user.budget)}.</Alert>}

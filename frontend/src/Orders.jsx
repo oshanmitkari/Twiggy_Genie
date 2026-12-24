@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { api, go, rupees } from "./api.js";
 import { Alert, Button, Dialog, EmptyState, Icon, Skeleton } from "./ui/index.jsx";
+const DeliveryMap = lazy(() => import("./DeliveryMap.jsx")); // Leaflet loads only when a map is shown
 
 const STEPS = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
 const LABEL = { PLACED: "Placed", ACCEPTED: "Accepted", PREPARING: "Preparing", OUT_FOR_DELIVERY: "On the way", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
@@ -66,6 +67,11 @@ export function OrderCard({ order, onCancel, detailed = false, highlight = false
             <p className="order-eta"><Icon name="clock" size={16} />Arriving by <strong>{time(order.expected_delivery_at)}</strong></p>
           )}
           <Tracker order={order} />
+          {!finished && order.map && (
+            <Suspense fallback={<div className="dmap-map locpick-loading" aria-hidden="true" />}>
+              <DeliveryMap order={order} />
+            </Suspense>
+          )}
         </>
       ) : (
         <div className="progress" aria-hidden="true">
