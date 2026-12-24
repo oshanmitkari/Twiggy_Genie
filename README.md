@@ -130,28 +130,47 @@ add header `Authorization: Bearer <token>`.
 
 ## Web app
 
-One React 19 app (Vite, hash routes, plain CSS, no UI library). Desktop has a top bar: **Restaurants · Ask Genie ·
+One React 19 app (Vite, hash routes, plain CSS, Motion for React for animation, no UI library). Desktop has a top bar: **Restaurants · Ask Genie ·
 Orders**, a cart button with item count and total, and your profile with a safety line ("Mumbai · veg · no peanut").
 On phones the top bar shrinks to the logo and cart, and a bottom tab bar holds Restaurants, Ask Genie, Orders and Profile.
 
 | Page | What it does |
 |---|---|
 | Log in / Sign up | Two tabs. Sign-up asks for your food profile: diet (Vegetarian, Jain, Eggetarian, Non-veg), allergies as toggles, city, usual budget, address. "Just looking around?" starts a demo session. |
-| Restaurants `#/` | Search with city picker, cuisine chips, Veg only, price, rating and delivery-time filters, Show closed, Clear filters. Only restaurants with at least one dish you can eat are listed; the line under the title says which limits apply. Cards show cuisine, delivery time, rating and a few dishes; closed ones say when they open. |
-| Menu `#/r/R001` | Restaurant header (open/closed, hours, rating, delivery time, price level), a pinned menu search and Veg only toggle. Dishes that suit you show veg/non-veg/egg mark, price, rating, spice, prep time and allergens; **Add** becomes a − / + control. Unsafe dishes sit in a collapsed "Not suitable for you" list with the reason. Adding from another restaurant asks "Start a new cart?". A cart bar slides up with the total. |
+| Restaurants `#/` | A hero with the Genie mascot and voice search (tap the mic and say a dish). Search with city picker, photo cuisine chips, Veg only, price, rating and delivery-time filters, Show closed, Clear filters. Only restaurants with at least one dish you can eat are listed; the line under the title says which limits apply. Photo cards show cuisine, delivery time, rating and a few dishes; closed ones say when they open. |
+| Menu `#/r/R001` | Photo header (open/closed, hours, rating, delivery time, price level), a pinned menu search and Veg only toggle. Dishes that suit you show veg/non-veg/egg mark, price, rating, spice, prep time and allergens; **Add** becomes a − / + control. Unsafe dishes sit in a collapsed "Not suitable for you" list with the reason. Adding from another restaurant asks "Start a new cart?". A cart bar slides up with the total. |
 | Cart `#/cart` | Item lines with − / + (a bin at 1), and a summary panel with total, delivery time and address. **Review order** opens the confirmation: items, total, address, a live "valid for 4:58" countdown, and above ₹2,000 a checkbox that must be ticked before **Place order**. An expired or outdated summary is refreshed in place with a plain explanation. |
 | Orders `#/orders` | In-progress orders with a five-step tracker (Placed, Accepted, Preparing, On the way, Delivered) with times, "Arriving by", and Cancel with a confirmation dialog. Past orders have View menu. A just-placed order is highlighted. Refreshes every 5 s while an order is moving. |
 | Profile `#/profile` | Summary of your settings, then Account, Food profile (hard limits) and Delivery sections. A save bar shows unsaved changes, Undo and Save; Save only works after a real change. Log out at the bottom. |
-| Ask Genie `#/genie` | Chat with suggestions to start, a live "Searching restaurants…" status while Genie works, and a "Used 3 tools" list showing each tool call in plain words (steps held by the confirmation gate are marked "waited for your OK"). **Yes, place it / Not yet** buttons appear when Genie is waiting for confirmation. New chat starts over. A side panel shows the live cart and recent orders; on phones it folds into one bar under the chat. |
+| Ask Genie `#/genie` | Talk or type (see Voice below). Chat with suggestions to start, a live "Searching restaurants…" status while Genie works, and a "Used 3 tools" list showing each tool call in plain words (steps held by the confirmation gate are marked "waited for your OK"). Dishes Genie names in a reply appear as cards with **Add** (only dishes safe for you). While Genie waits for confirmation it shows an order summary card (items, total, address, ETA) with **Yes, place it / Not yet**. New chat starts over. A side panel shows the live cart and recent orders; on phones it folds into one bar under the chat. |
 
 The pages call the REST API; Genie calls the MCP server. Both end up in the same `domain/` rules, so a dish the
 menu marks unsafe is also refused to Genie, and the cart is shared between the pages and Genie.
 
+### Voice
+
+Ask Genie and restaurant search take speech, using only the browser (no extra backend or API quota):
+
+- **Speech to text:** the Web Speech API (Chrome, Edge, Safari; Firefox has none, so the mic buttons are hidden there).
+  Chrome sends the audio to Google's speech service to turn it into text. English (India) or Hindi, remembered per browser.
+- **Auto-send:** what you say is sent after a short pause, **except** while Genie is waiting for "place the order?".
+  Then it only fills the message box, so a misheard word can never answer the confirmation; you send it or tap
+  **Yes, place it**. The server-side confirmation gate applies either way.
+- **Text to speech:** replies to spoken questions are read aloud (Indian English or Hindi voice when the device has one);
+  **Read aloud** reads every reply. Rupee amounts and dish ids are cleaned up for speech.
+- **States:** a mic with pulsing rings and a waveform from the live microphone level (the level is only used for drawing;
+  nothing is recorded); idle, listening, working and speaking each look different. Typing always works as a fallback,
+  and a blocked or missing microphone gets a plain message.
+
+Code: `frontend/src/voice.js` (hooks), `frontend/src/VoiceOrb.jsx` (mic and waveform), `frontend/src/GenieCards.jsx`
+(dish cards and order summary).
+
 ### Design system
 
-The look is a warm Indian kitchen, kept quiet so the food carries the colour: saffron for actions, curry-leaf green
-for safe and veg, turmeric as an accent, on warm neutral surfaces. Type is Figtree for the interface and Fraunces for
-headings. The logo is a diya (oil lamp).
+Cream surfaces, burnt-orange actions and serif headings, with the food photos carrying the colour: curry-leaf green
+for safe and veg, turmeric as an accent. Type is Figtree for the interface and Fraunces for headings. The logo is a
+diya (oil lamp). Animation uses Motion for React (sliding nav highlight, page transitions, staggered cards, animated
+cart totals) and is switched off under reduced motion.
 
 | File | Holds |
 |---|---|
@@ -169,6 +188,26 @@ In dev mode, `#/styleguide` shows every token and component on one page.
 - Everything works by keyboard with a visible focus ring; there is a "Skip to content" link; dialogs keep focus inside and close on Escape.
 - Labels match visible text, so voice control works; Genie's streamed replies are announced once when complete.
 - Reduced-motion turns animations off; Windows high-contrast mode keeps selections, focus and veg marks visible.
+
+### Image credits
+
+Cuisine and hero photos are from [Unsplash](https://unsplash.com), used under the
+[Unsplash License](https://unsplash.com/license), resized and converted to WebP in `frontend/public/img/`. Every
+dish and restaurant shows its cuisine's photo, so a photo illustrates the cuisine, not the exact dish.
+
+| Image | Photographer |
+|---|---|
+| South Indian | Paul (@paul19977) |
+| North Indian | Mohammad Fahim (@dischef) |
+| Chinese | Zoshua Colah |
+| Biryani | Omkar Jadhav (@jadhav24omkar) |
+| Street Food | Pop & Zebra |
+| Healthy | Mariana Medvedeva |
+| Seafood | 67 Digital |
+| Desserts | Sadia Alam |
+| Login thali | Zoshua Colah |
+
+The Genie mascot (`frontend/public/img/genie.webp`) was supplied by the project owner.
 
 ## Genie agent
 
