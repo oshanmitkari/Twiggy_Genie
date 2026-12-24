@@ -195,7 +195,7 @@ blocked.
 - The UI is tested in headless Chrome (page tests, the full ordering flow, an axe WCAG 2.1 AA scan of every page,
   keyboard and high-contrast checks) and by hand on a laptop and a phone; it has not been tested with a real screen
   reader.
-- Voice: the automated test fakes the browser's speech APIs (headless Chrome has no microphone); real recognition was
-  checked by hand. Firefox has no speech recognition, so the mic is hidden there and typing remains.
+- Voice: the automated test fakes the browser's speech APIs (headless Chrome has no microphone); real speech
+  recognition was checked by hand on a laptop and a phone. Firefox has no speech recognition, so the mic is hidden there and typing remains.
 - The dataset can't satisfy some intents (no biryani in Delhi or Pune, no "Spice House 7"); Genie says so and
   offers alternatives, and the evals count those as failures rather than hiding them.
