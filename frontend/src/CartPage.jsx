@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { QtyStepper } from "./Restaurant.jsx";
-import { api, go, rupees } from "./api.js";
+import { api, cuisineImg, go, rupees } from "./api.js";
 import { Alert, Button, Dialog, EmptyState, Icon, VegMark } from "./ui/index.jsx";
 
 // When the summary went stale the server refuses the order; say why in plain words and show a fresh one.
@@ -37,6 +38,14 @@ export default function CartPage({ user, cart, onCart, onOrderPlaced }) {
   const expired = preview && secondsLeft === 0;
 
   const items = cart?.items || [];
+  const restId = cart?.restaurant_id;
+  const [cuisine, setCuisine] = useState(null);
+  useEffect(() => {
+    if (!restId) return undefined;
+    let live = true;
+    api(`/restaurants/${restId}`).then((r) => live && setCuisine((r.restaurant || r).cuisine)).catch(() => {});
+    return () => { live = false; };
+  }, [restId]);
 
   async function setQty(dishId, qty) {
     setBusy(dishId);
@@ -128,6 +137,7 @@ export default function CartPage({ user, cart, onCart, onOrderPlaced }) {
       <div className="cart-layout">
         <section className="card cart-items" aria-labelledby="cart-rest">
           <div className="cart-rest">
+            {cuisine && <img className="cart-rest-photo" src={cuisineImg(cuisine)} alt="" />}
             <div>
               <strong id="cart-rest">{cart.restaurant_name}</strong>
               <span className="muted small">{cart.item_count} item{cart.item_count > 1 ? "s" : ""}</span>
@@ -135,17 +145,23 @@ export default function CartPage({ user, cart, onCart, onOrderPlaced }) {
             <Button variant="link" icon="plus" onClick={() => go(`/r/${cart.restaurant_id}`)}>Add more items</Button>
           </div>
           <ul className="cart-lines">
+            <AnimatePresence initial={false}>
             {items.map((i) => (
-              <li key={i.dish_id} className="cart-line">
+              <motion.li key={i.dish_id} className="cart-line" layout
+                         initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
+                         exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
                 <VegMark type={i.veg_type} />
                 <span className="cart-line-name">
                   {i.name}
                   <span className="muted small">{rupees(i.price)} each</span>
                 </span>
                 <QtyStepper qty={i.quantity} busy={busy === i.dish_id} name={i.name} onChange={(n) => setQty(i.dish_id, n)} />
-                <span className="amount">{rupees(i.line_total)}</span>
-              </li>
+                <motion.span key={i.line_total} className="amount" initial={{ opacity: 0.3, y: -4 }} animate={{ opacity: 1, y: 0 }}>
+                  {rupees(i.line_total)}
+                </motion.span>
+              </motion.li>
             ))}
+            </AnimatePresence>
           </ul>
           {error && !preview && <Alert tone="danger">{error}</Alert>}
         </section>
@@ -153,7 +169,10 @@ export default function CartPage({ user, cart, onCart, onOrderPlaced }) {
         <aside className="card cart-summary" aria-label="Order summary">
           <h2 className="cart-summary-title">Summary</h2>
           <dl className="cart-sums">
-            <div className="cart-sum-total"><dt>Total</dt><dd>{rupees(cart.total)}</dd></div>
+            <div><dt>Items ({cart.item_count})</dt><dd>{rupees(cart.total)}</dd></div>
+            <div className="cart-sum-total"><dt>Total</dt>
+              <dd><motion.span key={cart.total} initial={{ opacity: 0.3, y: -4 }} animate={{ opacity: 1, y: 0 }}>{rupees(cart.total)}</motion.span></dd>
+            </div>
           </dl>
           <ul className="cart-facts">
             {cart.eta_minutes != null && <li><Icon name="clock" size={16} />Arrives in about {cart.eta_minutes} min</li>}
