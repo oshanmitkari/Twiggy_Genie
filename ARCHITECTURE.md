@@ -200,5 +200,9 @@ blocked.
   reader.
 - Voice: the automated test fakes the browser's speech APIs (headless Chrome has no microphone); real speech
   recognition was checked by hand on a laptop and a phone. Firefox has no speech recognition, so the mic is hidden there and typing remains.
+- Delivery map: the automated test serves blank map tiles and a fake road route (so it never loads the public
+  services); the real map, routing and moving rider were checked on the live site and by hand on a phone. The public
+  OSRM demo server has no uptime promise; when it fails the map shows a straight line. The rider is simulated, like
+  the order statuses.
 - The dataset can't satisfy some intents (no biryani in Delhi or Pune, no "Spice House 7"); Genie says so and
   offers alternatives, and the evals count those as failures rather than hiding them.
